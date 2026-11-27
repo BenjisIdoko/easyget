@@ -1,0 +1,25 @@
+import { CartProvider } from "@/context/cart-context";
+import { CatalogProvider } from "@/context/catalog-context";
+import { getCatalog } from "@/lib/catalog";
+import { ToastProvider } from "@/context/toast-context";
+import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+import { BottomNav } from "@/components/bottom-nav";
+
+/** The storefront: catalogue, cart, toasts and the shop's navigation. The admin has its own layout. */
+export default async function ShopLayout({ children }: LayoutProps<"/">) {
+  const { products, vendors } = await getCatalog();
+
+  return (
+    <CatalogProvider products={products} vendors={vendors}>
+      <CartProvider>
+        <ToastProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <BottomNav />
+        </ToastProvider>
+      </CartProvider>
+    </CatalogProvider>
+  );
+}

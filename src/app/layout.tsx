@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { CartProvider } from "@/context/cart-context";
-import { CatalogProvider } from "@/context/catalog-context";
-import { getCatalog } from "@/lib/catalog";
-import { ToastProvider } from "@/context/toast-context";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
-import { BottomNav } from "@/components/bottom-nav";
 
 export const metadata: Metadata = {
   title: "EasyGet — Pharmacy & Food Delivery",
@@ -14,9 +7,7 @@ export const metadata: Metadata = {
     "Verified medication and fresh meals delivered fast, with a pharmacist on standby around the clock.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { products, vendors } = await getCatalog();
-
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <head>
@@ -35,18 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           rel="stylesheet"
         />
       </head>
-      <body className="flex min-h-full flex-col font-sans">
-        <CatalogProvider products={products} vendors={vendors}>
-          <CartProvider>
-            <ToastProvider>
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
-              <BottomNav />
-            </ToastProvider>
-          </CartProvider>
-        </CatalogProvider>
-      </body>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }
