@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 /**
  * Supabase client acting as the signed-in staff member (cookie session), for
@@ -7,6 +8,9 @@ import { cookies } from "next/headers";
  * non-admin can read and change nothing here.
  */
 export async function createSessionClient() {
+  // Staff sessions only exist at request time: never evaluate this while prerendering.
+  await connection();
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) throw new Error("Supabase is not configured (NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY).");

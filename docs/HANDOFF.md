@@ -21,8 +21,9 @@ delivery. Customers have no accounts. Restaurants do not log in.
   - Done and committed: Tasks 1 to 6 (status rules, order builder, DB
     migration, Supabase clients, shop/admin route groups, order saving and
     confirmation page).
-  - Written but uncommitted: Task 7 (admin login, gate, shell). Not yet checked
-    signed in. See "Task 7 notes".
+  - Task 7 (admin login, gate, shell) is committed and verified signed in, apart
+    from the `connection()` fix in `src/lib/supabase/server.ts` which may still be
+    uncommitted. See "Task 7 notes".
   - Not started: Task 8 dashboard, 9 orders list and detail, 10 live
     new-order alerts, 11 products (with photo upload), 12 restaurants,
     13 hardening and release.
@@ -90,22 +91,25 @@ npx tsc --noEmit && npx eslint src
 - Admin routes use `export const instant = false` (they read the session on
   every request). Without it Next's dev validation errors on `/admin`.
 
-## Task 7 notes (uncommitted)
+## Task 7 notes
 
 - Files: `src/lib/admin-session.ts` (`getAdminSession()` returns anonymous,
   not-admin or admin), `src/app/(admin)/admin/{layout.tsx,actions.ts,login,no-access}`,
   `src/app/(admin)/admin/(panel)/{layout.tsx,page.tsx}`, `src/components/admin/{admin-shell,admin-nav}.tsx`.
-- Verified: unauthenticated `/admin` goes to `/admin/login`; wrong password shows
-  an error and keeps the email.
-- Not yet verified: signing in with the real account and seeing the shell
-  (needs the owner's password), the no-access page, sign-out.
+- Verified: unauthenticated `/admin` goes to `/admin/login`; a wrong password shows
+  an error and keeps the email; signing in as the owner shows the admin frame
+  (header with email, sign out, the four tabs, empty Dashboard).
+- Not yet verified: the no-access page (needs a signed-in non-admin user) and
+  sign-out.
+- `createSessionClient()` calls `await connection()` first so Next never evaluates
+  the staff session while prerendering (this removed a `Date.now()` dev error).
 - Deviation from the plan (decided): panel pages live under
   `src/app/(admin)/admin/(panel)/` (so login stays outside the gate), and
   `getAdminSession()` returns a union instead of `AdminSession | null`.
 
 ## Still open (needs the owner)
 
-- Sign in once at `/admin/login` to verify the shell, then Tasks 8 to 13.
+- Tasks 8 to 13.
 - Add the three Supabase variables to the Vercel project before deploying, or
   the live site keeps showing the built-in menus.
 - Decide when to merge `feat/admin-backend`.
