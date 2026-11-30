@@ -21,9 +21,8 @@ delivery. Customers have no accounts. Restaurants do not log in.
   - Done and committed: Tasks 1 to 6 (status rules, order builder, DB
     migration, Supabase clients, shop/admin route groups, order saving and
     confirmation page).
-  - Task 7 (admin login, gate, shell) is committed and verified signed in, apart
-    from the `connection()` fix in `src/lib/supabase/server.ts` which may still be
-    uncommitted. See "Task 7 notes".
+  - Task 7 (admin login, gate, shell) is committed and verified signed in. See
+    "Task 7 notes".
   - Not started: Task 8 dashboard, 9 orders list and detail, 10 live
     new-order alerts, 11 products (with photo upload), 12 restaurants,
     13 hardening and release.
