@@ -4,7 +4,13 @@ import { revalidatePath, updateTag } from "next/cache";
 import { getAdminSession } from "@/lib/admin-session";
 import { createSessionClient } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/admin-order-format";
-import { slugify, validateProductInput, type ProductSaveInput } from "@/lib/admin-catalog";
+import {
+  slugify,
+  validateProductInput,
+  type CategoryRule,
+  type ProductSaveInput,
+} from "@/lib/admin-catalog";
+import type { CategoryVendorMode } from "@/lib/types";
 
 export type ProductActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -17,6 +23,7 @@ function refreshCatalogAndAdmin(productId?: string) {
   updateTag("catalog");
   revalidatePath("/admin");
   revalidatePath("/admin/products");
+  revalidatePath("/admin/categories");
   revalidatePath("/admin/restaurants");
   if (productId) revalidatePath(`/admin/products/${productId}`);
 }
@@ -25,11 +32,45 @@ export async function saveProduct(input: ProductSaveInput): Promise<ProductActio
   const session = await requireAdmin();
   if (!session) return { ok: false, error: "Not authorised." };
 
-  const validated = validateProductInput(input);
+  const supabase = await createSessionClient();
+
+  // Look up the chosen category's rules if the categories table exists.
+  let categoryRule: CategoryRule | undefined;
+  const cleanCategory = input.category.trim().toLowerCase();
+  if (cleanCategory) {
+    const { data: catRow, error: catErr } = await supabase
+      .from("categories")
+      .select("vendor_mode, allows_prescription, emoji")
+      .eq("slug", cleanCategory)
+      .maybeSingle();
+
+    if (!catErr) {
+      if (!catRow) return { ok: false, error: "Selected category was not found." };
+      categoryRule = {
+        vendorMode: catRow.vendor_mode as CategoryVendorMode,
+        allowsPrescription: Boolean(catRow.allows_prescription),
+        emoji: catRow.emoji ?? undefined,
+      };
+    }
+  }
+
+  const validated = validateProductInput(input, categoryRule);
   if (!validated.ok) return { ok: false, error: validated.error };
   const data = validated.data;
 
-  const supabase = await createSessionClient();
+  // Ensure the subcategory exists in the subcategories table (best-effort if migrated).
+  const subSlug = slugify(data.subcategory);
+  await supabase
+    .from("subcategories")
+    .upsert(
+      {
+        category_slug: data.category,
+        slug: subSlug,
+        name: data.subcategory,
+        is_active: true,
+      },
+      { onConflict: "category_slug,name", ignoreDuplicates: true }
+    );
 
   if (data.id) {
     const { error } = await supabase

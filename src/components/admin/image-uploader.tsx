@@ -5,17 +5,19 @@ import Image from "next/image";
 import { Loader2, Trash2, Upload } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { validateImageFile } from "@/lib/admin-catalog";
+import { CATEGORY_TONE_BACKDROP } from "@/lib/categories";
+import type { CategoryTone } from "@/lib/types";
 
 export function ImageUploader({
   value,
   onChange,
   emojiFallback,
-  category,
+  tone = "brand",
 }: {
   value: string | null;
   onChange: (url: string | null) => void;
   emojiFallback: string;
-  category: "food" | "pharmacy";
+  tone?: CategoryTone;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -67,7 +69,7 @@ export function ImageUploader({
     }
   }
 
-  const backdrop = category === "pharmacy" ? "bg-pharmacy-light" : "bg-food-light";
+  const backdrop = CATEGORY_TONE_BACKDROP[tone] ?? "bg-brand-light";
 
   return (
     <div className="space-y-3">
@@ -86,7 +88,7 @@ export function ImageUploader({
             />
           ) : (
             <div className="grid h-full w-full place-items-center text-4xl" aria-hidden>
-              {emojiFallback || (category === "pharmacy" ? "💊" : "🍽️")}
+              {emojiFallback || "🛍️"}
             </div>
           )}
         </div>

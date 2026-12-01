@@ -1,11 +1,12 @@
 import type { Catalog } from "./catalog";
+import { findCategory } from "./categories";
 
 export interface BuiltOrder {
   reference: string;
   customer: { fullName: string; phone: string; address: string; notes?: string };
   totalNaira: number;
   groups: {
-    /** Restaurant id, or null for pharmacy items. */
+    /** Restaurant id, or null for non-vendor items (e.g. pharmacy). */
     vendorId: string | null;
     label: string;
     subtotalNaira: number;
@@ -79,19 +80,22 @@ export function buildOrder(input: unknown, catalog: Catalog): BuildResult {
   const groups = new Map<string, BuiltOrder["groups"][number]>();
   for (const [productId, quantity] of quantities) {
     const product = catalog.products.find((p) => p.id === productId);
+    const category = product ? findCategory(catalog.categories, product.category) : undefined;
     const vendor = product?.vendorId ? catalog.vendors.find((v) => v.id === product.vendorId) : undefined;
-    const vendorMissing = product?.category === "food" && !vendor;
-    if (!product || !product.inStock || vendorMissing) {
+    const vendorMissing =
+      Boolean(product && category?.vendorMode === "required" && !vendor) ||
+      Boolean(product?.vendorId && !vendor);
+    if (!product || !product.inStock || vendorMissing || !category) {
       return {
         ok: false,
         status: 422,
         error: "Some items in your cart are no longer available. Please review your cart.",
       };
     }
-    const key = vendor?.id ?? "pharmacy";
+    const key = vendor ? `vendor:${vendor.id}` : `category:${product.category}`;
     const group = groups.get(key) ?? {
       vendorId: vendor?.id ?? null,
-      label: vendor?.name ?? "Pharmacy",
+      label: vendor?.name ?? category.name,
       subtotalNaira: 0,
       items: [],
     };

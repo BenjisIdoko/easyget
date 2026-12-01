@@ -56,18 +56,19 @@ export async function POST(request: Request) {
         subtotal_naira: g.subtotalNaira,
       }))
     )
-    .select("id, vendor_id");
+    .select("id, vendor_id, label");
   if (groupError || !groupRows) {
     console.error("order groups insert failed", groupError?.message);
     return undo();
   }
-  const groupIdByVendor = new Map(groupRows.map((g) => [g.vendor_id ?? "pharmacy", g.id]));
+  const groupKey = (vendorId: string | null, label: string) => `${vendorId ?? "none"}::${label}`;
+  const groupIdByKey = new Map(groupRows.map((g) => [groupKey(g.vendor_id, g.label), g.id]));
 
   const { error: itemError } = await db.from("order_items").insert(
     order.groups.flatMap((g) =>
       g.items.map((i) => ({
         order_id: row.id,
-        group_id: groupIdByVendor.get(g.vendorId ?? "pharmacy"),
+        group_id: groupIdByKey.get(groupKey(g.vendorId, g.label)),
         product_id: i.productId,
         name: i.name,
         quantity: i.quantity,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { getCatalog } from "@/lib/catalog";
+import { CATEGORY_TONE_BADGE, categoryHref, findCategory } from "@/lib/categories";
 import { formatNaira } from "@/lib/format";
 import { AddToCartPanel } from "@/components/add-to-cart-panel";
 import { ProductImage } from "@/components/product-image";
@@ -13,12 +14,13 @@ export async function generateStaticParams() {
 
 export default async function ProductPage(props: PageProps<"/product/[slug]">) {
   const { slug } = await props.params;
-  const { products, vendors } = await getCatalog();
+  const { products, vendors, categories } = await getCatalog();
   const product = products.find((p) => p.slug === slug);
   if (!product) notFound();
 
   const vendor = vendors.find((v) => v.id === product.vendorId);
-  const backHref = product.category === "pharmacy" ? "/pharmacy" : "/food-market";
+  const category = findCategory(categories, product.category);
+  const backHref = categoryHref(product.category);
 
   return (
     <section className="container-page grid gap-0 pb-40 pt-4 md:grid-cols-2 md:gap-10 md:pb-12 md:pt-10">
@@ -35,11 +37,7 @@ export default async function ProductPage(props: PageProps<"/product/[slug]">) {
 
       <div className="relative -mt-6 rounded-t-[2rem] bg-background pt-6 md:mt-0 md:rounded-none md:pt-0">
         <span
-          className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${
-            product.category === "pharmacy"
-              ? "bg-pharmacy-light text-pharmacy"
-              : "bg-food-light text-food-dark"
-          }`}
+          className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${CATEGORY_TONE_BADGE[category.tone]}`}
         >
           {product.subcategory}
         </span>
