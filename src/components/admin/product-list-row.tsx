@@ -5,12 +5,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { Check, Eye, EyeOff, Loader2, Pencil, ShieldAlert } from "lucide-react";
 import { setHidden, setInStock, setPrice } from "@/app/(admin)/admin/(panel)/products/actions";
-import type { ProductCategory } from "@/lib/types";
+import { CATEGORY_TONE_BACKDROP } from "@/lib/categories";
+import type { CategoryTone, ProductCategory } from "@/lib/types";
 
 export interface AdminProductRowData {
   id: string;
   name: string;
   category: ProductCategory;
+  categoryName: string;
+  categoryTone: CategoryTone;
   vendorName: string | null;
   subcategory: string;
   priceNaira: number;
@@ -70,7 +73,7 @@ export function ProductListRow({ product }: { product: AdminProductRowData }) {
     });
   }
 
-  const backdrop = product.category === "pharmacy" ? "bg-pharmacy-light" : "bg-food-light";
+  const backdrop = CATEGORY_TONE_BACKDROP[product.categoryTone] ?? "bg-brand-light";
 
   return (
     <li
@@ -120,8 +123,7 @@ export function ProductListRow({ product }: { product: AdminProductRowData }) {
               )}
             </div>
             <p className="mt-0.5 truncate text-xs text-muted">
-              {product.category === "pharmacy" ? "Pharmacy" : product.vendorName ?? "Food"} ·{" "}
-              {product.subcategory}
+              {product.vendorName ?? product.categoryName} · {product.subcategory}
             </p>
           </div>
         </div>

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   parseTags,
   slugify,
+  validateCategoryInput,
   validateImageFile,
   validateProductInput,
+  validateSubcategoryName,
   validateVendorName,
 } from "./admin-catalog";
 
@@ -94,10 +96,56 @@ describe("validateProductInput", () => {
     }
   });
 
+  it("supports custom categories with optional vendor mode", () => {
+    const noVendor = validateProductInput(
+      { ...validFood, category: "drinks", vendorId: null },
+      { vendorMode: "optional", allowsPrescription: false, emoji: "🥤" }
+    );
+    expect(noVendor.ok).toBe(true);
+    if (noVendor.ok) expect(noVendor.data.vendorId).toBeNull();
+
+    const withVendor = validateProductInput(
+      { ...validFood, category: "drinks", vendorId: validFood.vendorId },
+      { vendorMode: "optional", allowsPrescription: false, emoji: "🥤" }
+    );
+    expect(withVendor.ok).toBe(true);
+    if (withVendor.ok) expect(withVendor.data.vendorId).toBe(validFood.vendorId);
+  });
+
   it("rejects negative or non-integer prices and non-https image URLs", () => {
     expect(validateProductInput({ ...validFood, priceNaira: -100 }).ok).toBe(false);
     expect(validateProductInput({ ...validFood, priceNaira: 12.5 }).ok).toBe(false);
     expect(validateProductInput({ ...validFood, imageUrl: "javascript:alert(1)" }).ok).toBe(false);
+  });
+});
+
+describe("validateCategoryInput", () => {
+  it("validates and defaults category fields", () => {
+    const res = validateCategoryInput({ name: "  Drinks & Smoothies  ", tone: "brand", vendorMode: "optional" });
+    expect(res).toEqual({
+      ok: true,
+      data: {
+        name: "Drinks & Smoothies",
+        description: "",
+        emoji: "🛍️",
+        tone: "brand",
+        vendorMode: "optional",
+        allowsPrescription: false,
+      },
+    });
+  });
+
+  it("rejects blank or overly long category names", () => {
+    expect(validateCategoryInput({ name: "   " }).ok).toBe(false);
+    expect(validateCategoryInput({ name: "a".repeat(81) }).ok).toBe(false);
+  });
+});
+
+describe("validateSubcategoryName", () => {
+  it("trims valid names and rejects empty or overly long names", () => {
+    expect(validateSubcategoryName("  Fresh Juices  ")).toEqual({ ok: true, name: "Fresh Juices" });
+    expect(validateSubcategoryName("  ").ok).toBe(false);
+    expect(validateSubcategoryName("x".repeat(81)).ok).toBe(false);
   });
 });
 

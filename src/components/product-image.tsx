@@ -3,11 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { Product } from "@/lib/types";
-
-const backdrop = {
-  pharmacy: "bg-pharmacy-light",
-  food: "bg-food-light",
-} as const;
+import { CATEGORY_TONE_BACKDROP } from "@/lib/categories";
+import { useCatalog } from "@/context/catalog-context";
 
 /** Photo (or emoji fallback) on a pastel backdrop. Fills its `relative` parent. */
 export function ProductImage({
@@ -21,11 +18,13 @@ export function ProductImage({
   sizes?: string;
   preload?: boolean;
 }) {
+  const { getCategory } = useCatalog();
   const [failed, setFailed] = useState(false);
   const showPhoto = Boolean(product.imageUrl) && !failed;
+  const tone = getCategory(product.category).tone;
 
   return (
-    <div className={`absolute inset-0 overflow-hidden ${backdrop[product.category]} ${className}`}>
+    <div className={`absolute inset-0 overflow-hidden ${CATEGORY_TONE_BACKDROP[tone]} ${className}`}>
       {showPhoto ? (
         <Image
           src={product.imageUrl!}

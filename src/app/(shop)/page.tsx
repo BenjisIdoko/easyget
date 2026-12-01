@@ -12,6 +12,7 @@ import {
 import { HomeBrowser } from "@/components/home-browser";
 import { ConsultCard } from "@/components/consult-card";
 import { getCatalog } from "@/lib/catalog";
+import { CATEGORY_TONE_BADGE, categoryHref, DEFAULT_CATEGORIES } from "@/lib/categories";
 
 const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "2348000000000";
 
@@ -31,7 +32,8 @@ const services = [
 ] as const;
 
 export default async function Home() {
-  const { products } = await getCatalog();
+  const { products, categories = DEFAULT_CATEGORIES } = await getCatalog();
+  const extraCategories = categories.filter((c) => c.slug !== "pharmacy" && c.slug !== "food");
 
   return (
     <>
@@ -44,7 +46,7 @@ export default async function Home() {
         </p>
 
         <div className="mt-5">
-          <HomeBrowser products={products}>
+          <HomeBrowser products={products} categories={categories}>
             <div className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-dark p-6 text-white">
               <div className="max-w-[16rem] sm:max-w-md">
                 <p className="font-display text-2xl font-semibold leading-tight">{promo.title}</p>
@@ -76,6 +78,23 @@ export default async function Home() {
               <span>
                 <span className="block font-display text-base font-semibold">{title}</span>
                 <span className="block text-xs text-muted">{note}</span>
+              </span>
+            </Link>
+          ))}
+          {extraCategories.map((cat) => (
+            <Link
+              key={cat.slug}
+              href={categoryHref(cat.slug)}
+              className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 ring-1 ring-border/70 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
+            >
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl text-2xl ${CATEGORY_TONE_BADGE[cat.tone]}`} aria-hidden>
+                {cat.emoji}
+              </span>
+              <span>
+                <span className="block font-display text-base font-semibold">{cat.name}</span>
+                <span className="block line-clamp-1 text-xs text-muted">
+                  {cat.description || "Browse items"}
+                </span>
               </span>
             </Link>
           ))}

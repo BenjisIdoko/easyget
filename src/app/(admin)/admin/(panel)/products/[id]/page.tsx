@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/admin-order-format";
+import { loadAdminTaxonomy } from "@/lib/admin-category-loader";
 import type { ProductCategory } from "@/lib/types";
 import { ProductForm, type AdminVendorOption } from "@/components/admin/product-form";
 
@@ -13,7 +14,7 @@ export default async function EditProductPage(props: { params: Promise<{ id: str
   const { id } = await props.params;
   if (!UUID_RE.test(id)) notFound();
 
-  const supabase = await createSessionClient();
+  const [supabase, taxonomy] = await Promise.all([createSessionClient(), loadAdminTaxonomy()]);
   const [productRes, vendorsRes] = await Promise.all([
     supabase
       .from("products")
@@ -47,6 +48,8 @@ export default async function EditProductPage(props: { params: Promise<{ id: str
 
       <ProductForm
         vendors={vendors}
+        categories={taxonomy.categories}
+        subcategories={taxonomy.subcategories}
         initial={{
           id: p.id,
           name: p.name,

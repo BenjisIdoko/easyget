@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { sanitizeSearchQuery, UUID_RE } from "@/lib/admin-order-format";
+import { loadAdminTaxonomy } from "@/lib/admin-category-loader";
+import { findCategory } from "@/lib/categories";
 import type { ProductCategory } from "@/lib/types";
 import { ProductListRow, type AdminProductRowData } from "@/components/admin/product-list-row";
 
@@ -53,8 +55,10 @@ export default async function ProductsPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await props.searchParams;
+  const [{ categories }, supabase] = await Promise.all([loadAdminTaxonomy(), createSessionClient()]);
+
   const rawCategory = firstParam(sp.category);
-  const categoryFilter = rawCategory === "food" || rawCategory === "pharmacy" ? rawCategory : "all";
+  const categoryFilter = categories.some((c) => c.slug === rawCategory) ? rawCategory : "all";
   const rawVendor = firstParam(sp.vendor);
   const vendorFilter = UUID_RE.test(rawVendor) ? rawVendor : "all";
   const rawStock = firstParam(sp.stock);
@@ -63,8 +67,6 @@ export default async function ProductsPage(props: {
   const visibilityFilter = rawVisibility === "visible" || rawVisibility === "hidden" ? rawVisibility : "all";
   const rawQuery = firstParam(sp.q);
   const queryText = sanitizeSearchQuery(rawQuery);
-
-  const supabase = await createSessionClient();
 
   let productQuery = supabase
     .from("products")
@@ -93,15 +95,19 @@ export default async function ProductsPage(props: {
 
   const vendors = (vendorsRes.data ?? []) as VendorRow[];
   const vendorById = new Map(vendors.map((v) => [v.id, v]));
+  const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
   const rows = (productsRes.data ?? []) as ProductRow[];
   const loadError = vendorsRes.error?.message || productsRes.error?.message || null;
 
   const products: AdminProductRowData[] = rows.map((p) => {
     const vendor = p.vendor_id ? vendorById.get(p.vendor_id) : undefined;
+    const cat = categoryBySlug.get(p.category) ?? findCategory(undefined, p.category);
     return {
       id: p.id,
       name: p.name,
       category: p.category,
+      categoryName: cat.name,
+      categoryTone: cat.tone,
       vendorName: vendor ? (vendor.is_active ? vendor.name : `${vendor.name} (inactive)`) : null,
       subcategory: p.subcategory,
       priceNaira: p.price_naira,
@@ -183,31 +189,42 @@ export default async function ProductsPage(props: {
           )}
         </form>
 
-        {/* Quick filter pills */}
+        {/* Quick filter pills (dynamic categories + stock + visibility) */}
         <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              { value: "all", label: "All categories" },
-              { value: "food", label: "Food" },
-              { value: "pharmacy", label: "Pharmacy" },
-            ] as const
-          ).map((c) => (
+          <Link
+            href={buildProductsHref({
+              category: "all",
+              vendor: vendorFilter,
+              stock: stockFilter,
+              visibility: visibilityFilter,
+              q: rawQuery,
+            })}
+            className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold transition ${
+              categoryFilter === "all"
+                ? "bg-ink text-white"
+                : "bg-background text-muted ring-1 ring-border hover:text-brand"
+            }`}
+          >
+            All categories
+          </Link>
+
+          {categories.map((c) => (
             <Link
-              key={c.value}
+              key={c.slug}
               href={buildProductsHref({
-                category: c.value,
-                vendor: c.value === "pharmacy" ? "all" : vendorFilter,
+                category: c.slug,
+                vendor: c.vendorMode === "none" ? "all" : vendorFilter,
                 stock: stockFilter,
                 visibility: visibilityFilter,
                 q: rawQuery,
               })}
               className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold transition ${
-                categoryFilter === c.value
+                categoryFilter === c.slug
                   ? "bg-ink text-white"
                   : "bg-background text-muted ring-1 ring-border hover:text-brand"
               }`}
             >
-              {c.label}
+              {c.name}
             </Link>
           ))}
 

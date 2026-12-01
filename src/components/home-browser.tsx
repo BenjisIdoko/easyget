@@ -2,27 +2,35 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import type { Product } from "@/lib/types";
+import type { Category, Product } from "@/lib/types";
+import { DEFAULT_CATEGORIES } from "@/lib/categories";
 import { ProductCard } from "@/components/product-card";
 
 type Filter = "all" | Product["category"];
 
-const pills: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "pharmacy", label: "Pharmacy" },
-  { value: "food", label: "Food" },
-];
-
 export function HomeBrowser({
   products,
+  categories = DEFAULT_CATEGORIES,
   children,
 }: {
   products: Product[];
+  categories?: Category[];
   /** Rendered between the search/pills and the grid (promo banner). */
   children?: React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+
+  const pills = useMemo(
+    () => [
+      { value: "all" as Filter, label: "All" },
+      ...categories.map((c) => ({
+        value: c.slug as Filter,
+        label: c.slug === "food" ? "Food" : c.name,
+      })),
+    ],
+    [categories]
+  );
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

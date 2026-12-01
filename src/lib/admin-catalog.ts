@@ -1,13 +1,18 @@
-import type { ProductCategory } from "./types";
+import type { CategoryTone, CategoryVendorMode, ProductCategory } from "./types";
+import { findCategory } from "./categories";
 import { UUID_RE } from "./admin-order-format";
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const ALLOWED_IMAGE_TYPES: Record<string, "jpg" | "png" | "webp"> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
+
+const VALID_TONES: readonly CategoryTone[] = ["brand", "pharmacy", "food"];
+const VALID_VENDOR_MODES: readonly CategoryVendorMode[] = ["required", "optional", "none"];
 
 export function slugify(input: string): string {
   const clean = input
@@ -50,6 +55,12 @@ export function validateImageFile(file: {
   return { ok: true, ext };
 }
 
+export interface CategoryRule {
+  vendorMode: CategoryVendorMode;
+  allowsPrescription: boolean;
+  emoji?: string;
+}
+
 export interface ProductSaveInput {
   id?: string;
   name: string;
@@ -87,7 +98,8 @@ export interface ValidatedProduct {
 }
 
 export function validateProductInput(
-  raw: ProductSaveInput
+  raw: ProductSaveInput,
+  categoryRule?: CategoryRule
 ): { ok: true; data: ValidatedProduct } | { ok: false; error: string } {
   if (raw.id !== undefined && raw.id !== "" && !UUID_RE.test(raw.id)) {
     return { ok: false, error: "Invalid product id." };
@@ -98,17 +110,27 @@ export function validateProductInput(
     return { ok: false, error: "Enter a product name (up to 150 characters)." };
   }
 
-  if (raw.category !== "food" && raw.category !== "pharmacy") {
-    return { ok: false, error: "Choose Food or Pharmacy." };
+  const category = raw.category.trim().toLowerCase();
+  if (!category || category.length > 80 || !SLUG_RE.test(category)) {
+    return { ok: false, error: "Choose a valid category." };
   }
 
+  const fallback = findCategory(undefined, category);
+  const vendorMode = categoryRule?.vendorMode ?? fallback.vendorMode;
+  const allowsPrescription = categoryRule?.allowsPrescription ?? fallback.allowsPrescription;
+  const defaultEmoji = categoryRule?.emoji ?? fallback.emoji;
+
   const vendorId = raw.vendorId?.trim() || null;
-  if (raw.category === "food") {
+  if (vendorMode === "required") {
     if (!vendorId || !UUID_RE.test(vendorId)) {
-      return { ok: false, error: "Food products must belong to a restaurant." };
+      return { ok: false, error: "Products in this category must belong to a restaurant." };
     }
-  } else if (vendorId !== null) {
-    return { ok: false, error: "Pharmacy products cannot have a restaurant." };
+  } else if (vendorMode === "none") {
+    if (vendorId !== null) {
+      return { ok: false, error: "This category cannot have a restaurant assigned (e.g. pharmacy)." };
+    }
+  } else if (vendorId !== null && !UUID_RE.test(vendorId)) {
+    return { ok: false, error: "Choose a valid restaurant." };
   }
 
   const subcategory = raw.subcategory.trim();
@@ -143,7 +165,7 @@ export function validateProductInput(
     return { ok: false, error: "Description can be up to 2,000 characters." };
   }
 
-  const unit = raw.unit.trim() || (raw.category === "pharmacy" ? "per pack" : "per serving");
+  const unit = raw.unit.trim() || (category === "pharmacy" ? "per pack" : "per serving");
   if (unit.length > 60) {
     return { ok: false, error: "Unit can be up to 60 characters." };
   }
@@ -162,7 +184,7 @@ export function validateProductInput(
     }
   }
 
-  const imageEmoji = raw.imageEmoji.trim().slice(0, 16) || (raw.category === "pharmacy" ? "💊" : "🍽️");
+  const imageEmoji = raw.imageEmoji.trim().slice(0, 16) || defaultEmoji;
 
   const tags = Array.isArray(raw.tags)
     ? [...new Set(raw.tags.map((t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(
@@ -176,14 +198,14 @@ export function validateProductInput(
     data: {
       id: raw.id || undefined,
       name,
-      category: raw.category,
+      category,
       vendorId,
       subcategory,
       priceNaira: raw.priceNaira,
       compareAtNaira,
       description,
       unit,
-      requiresPrescription: raw.category === "pharmacy" ? Boolean(raw.requiresPrescription) : false,
+      requiresPrescription: allowsPrescription ? Boolean(raw.requiresPrescription) : false,
       imageUrl,
       imageEmoji,
       tags,
@@ -191,6 +213,66 @@ export function validateProductInput(
       isHidden: Boolean(raw.isHidden),
     },
   };
+}
+
+export interface CategorySaveInput {
+  name: string;
+  description?: string;
+  emoji?: string;
+  tone?: CategoryTone;
+  vendorMode?: CategoryVendorMode;
+  allowsPrescription?: boolean;
+}
+
+export interface ValidatedCategory {
+  name: string;
+  description: string;
+  emoji: string;
+  tone: CategoryTone;
+  vendorMode: CategoryVendorMode;
+  allowsPrescription: boolean;
+}
+
+export function validateCategoryInput(
+  raw: CategorySaveInput
+): { ok: true; data: ValidatedCategory } | { ok: false; error: string } {
+  const name = raw.name.trim();
+  if (!name || name.length > 80) {
+    return { ok: false, error: "Enter a category name (up to 80 characters)." };
+  }
+
+  const description = (raw.description ?? "").trim();
+  if (description.length > 300) {
+    return { ok: false, error: "Description can be up to 300 characters." };
+  }
+
+  const emoji = (raw.emoji ?? "").trim().slice(0, 16) || "🛍️";
+
+  const tone: CategoryTone = raw.tone && VALID_TONES.includes(raw.tone) ? raw.tone : "brand";
+  const vendorMode: CategoryVendorMode =
+    raw.vendorMode && VALID_VENDOR_MODES.includes(raw.vendorMode) ? raw.vendorMode : "optional";
+
+  return {
+    ok: true,
+    data: {
+      name,
+      description,
+      emoji,
+      tone,
+      vendorMode,
+      allowsPrescription: Boolean(raw.allowsPrescription),
+    },
+  };
+}
+
+export function validateSubcategoryName(
+  raw: string
+): { ok: true; name: string } | { ok: false; error: string } {
+  const name = raw.trim();
+  if (!name || name.length > 80) {
+    return { ok: false, error: "Enter a subcategory name (up to 80 characters)." };
+  }
+  return { ok: true, name };
 }
 
 export function validateVendorName(

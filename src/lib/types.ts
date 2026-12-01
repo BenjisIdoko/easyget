@@ -1,11 +1,32 @@
-export type ProductCategory = "pharmacy" | "food";
+export type CategoryTone = "brand" | "pharmacy" | "food";
+export type CategoryVendorMode = "required" | "optional" | "none";
+
+/** Category slug (built-in: "pharmacy", "food", plus any admin-added category). */
+export type ProductCategory = string;
+
+export interface Category {
+  slug: string;
+  name: string;
+  description: string;
+  emoji: string;
+  tone: CategoryTone;
+  vendorMode: CategoryVendorMode;
+  allowsPrescription: boolean;
+}
+
+export interface Subcategory {
+  id: string;
+  categorySlug: string;
+  slug: string;
+  name: string;
+}
 
 export interface Product {
   id: string;
   slug: string;
   name: string;
   category: ProductCategory;
-  /** Food only: the restaurant this item comes from. Pharmacy has no vendor. */
+  /** Partner restaurant id (required for Food, forbidden for Pharmacy, configurable per category). */
   vendorId?: string;
   subcategory: string;
   priceNaira: number;

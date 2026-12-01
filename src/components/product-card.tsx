@@ -10,19 +10,16 @@ import { useToast } from "@/context/toast-context";
 import { ProductImage } from "@/components/product-image";
 import { useCatalog } from "@/context/catalog-context";
 import { IconSwap } from "@/components/icon-swap";
-
-const accentByCategory = {
-  pharmacy: "bg-pharmacy-light text-pharmacy",
-  food: "bg-food-light text-food-dark",
-} as const;
+import { CATEGORY_TONE_BADGE } from "@/lib/categories";
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { addItem } = useCart();
   const { show } = useToast();
   const [saved, setSaved] = useState(false);
   const [added, setAdded] = useState(false);
-  const { getVendor } = useCatalog();
+  const { getVendor, getCategory } = useCatalog();
   const vendor = getVendor(product.vendorId);
+  const tone = getCategory(product.category).tone;
 
   return (
     <div
@@ -57,7 +54,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
 
       <div className="flex flex-1 flex-col gap-1.5 p-2.5">
         <span
-          className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${accentByCategory[product.category]}`}
+          className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${CATEGORY_TONE_BADGE[tone]}`}
         >
           {product.subcategory}
         </span>

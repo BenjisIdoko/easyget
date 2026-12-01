@@ -103,6 +103,49 @@ describe("buildOrder", () => {
     expect(r.ok && r.order.customer.fullName).toBe("<b>x</b>");
   });
 
+  test("groups custom non-vendor categories separately from pharmacy", () => {
+    const customCatalog: Catalog = {
+      ...catalog,
+      categories: [
+        {
+          slug: "pharmacy",
+          name: "Pharmacy",
+          description: "",
+          emoji: "💊",
+          tone: "pharmacy",
+          vendorMode: "none",
+          allowsPrescription: true,
+        },
+        {
+          slug: "drinks",
+          name: "Drinks",
+          description: "",
+          emoji: "🥤",
+          tone: "brand",
+          vendorMode: "optional",
+          allowsPrescription: false,
+        },
+      ],
+      products: [
+        ...catalog.products,
+        product({ id: "dr", priceNaira: 1500, category: "drinks", vendorId: undefined }),
+      ],
+    };
+    const r = buildOrder(
+      body([
+        { productId: "ph", quantity: 1 },
+        { productId: "dr", quantity: 2 },
+      ]),
+      customCatalog
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.order.groups.map((g) => [g.label, g.vendorId, g.subtotalNaira])).toEqual([
+      ["Pharmacy", null, 2200],
+      ["Drinks", null, 3000],
+    ]);
+  });
+
   test("refuses input that is not an object (400)", () => {
     expect(buildOrder(null, catalog)).toMatchObject({ ok: false, status: 400 });
     expect(buildOrder("hi", catalog)).toMatchObject({ ok: false, status: 400 });
