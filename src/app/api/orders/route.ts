@@ -1,71 +1,85 @@
 import { NextResponse } from "next/server";
 import { fetchCatalog } from "@/lib/catalog";
-import type { CartLine } from "@/lib/types";
-import type { OrderGroup, OrderSummary } from "@/lib/orders";
+import { buildOrder } from "@/lib/order-builder";
+import { serviceClient } from "@/lib/supabase/service";
 
-interface OrderBody {
-  lines: CartLine[];
-  customer: { fullName: string; phone: string; address: string; notes?: string };
-}
+const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
 /**
- * Pay-on-delivery order. Prices are recomputed here from the catalog; never
- * trust a client-supplied amount. The order is split into one group per
- * restaurant (pharmacy items form their own group).
- *
- * Nothing is stored yet: once Supabase is connected this is where the order
- * and its per-vendor groups get inserted and the team gets notified.
+ * Pay-on-delivery checkout. Prices come from a fresh read of the catalogue
+ * (never the page cache) and the order is split into one group per restaurant.
+ * Uses the service role key because customers have no login.
  */
 export async function POST(request: Request) {
-  const body = (await request.json()) as OrderBody;
-
-  if (!Array.isArray(body?.lines) || body.lines.length === 0) {
-    return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
-  }
-  const { fullName, phone, address, notes } = body.customer ?? {};
-  if (!fullName?.trim() || !phone?.trim() || !address?.trim()) {
-    return NextResponse.json(
-      { error: "Name, phone number and delivery address are required." },
-      { status: 400 }
-    );
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("Invalid order.", 400);
   }
 
-  // Fresh read (not the page cache): prices decide money.
-  const { products, vendors } = await fetchCatalog();
+  const built = buildOrder(body, await fetchCatalog());
+  if (!built.ok) return fail(built.error, built.status);
+  const { order } = built;
 
-  const groups = new Map<string, OrderGroup>();
-  for (const line of body.lines) {
-    const product = products.find((p) => p.id === line.productId);
-    const quantity = Math.floor(Number(line.quantity));
-    if (!product || !product.inStock || !(quantity >= 1 && quantity <= 99)) {
-      return NextResponse.json(
-        { error: "Some items in your cart are no longer available. Please review your cart." },
-        { status: 400 }
-      );
-    }
-    const label = vendors.find((v) => v.id === product.vendorId)?.name ?? "Pharmacy";
-    const group = groups.get(label) ?? { label, items: [], subtotalNaira: 0 };
-    const subtotalNaira = product.priceNaira * quantity;
-    group.items.push({ name: product.name, quantity, subtotalNaira });
-    group.subtotalNaira += subtotalNaira;
-    groups.set(label, group);
+  const db = serviceClient();
+  const { data: row, error: orderError } = await db
+    .from("orders")
+    .insert({
+      reference: order.reference,
+      full_name: order.customer.fullName,
+      phone: order.customer.phone,
+      address: order.customer.address,
+      notes: order.customer.notes ?? null,
+      total_naira: order.totalNaira,
+    })
+    .select("id")
+    .single();
+  if (orderError || !row) {
+    console.error("order insert failed", orderError?.message);
+    return fail("Could not place your order. Please try again.", 500);
   }
 
-  const orderGroups = [...groups.values()];
-  const order: OrderSummary = {
-    reference: `EG-${Date.now().toString(36).toUpperCase()}${Math.random()
-      .toString(36)
-      .slice(2, 5)
-      .toUpperCase()}`,
-    totalNaira: orderGroups.reduce((sum, g) => sum + g.subtotalNaira, 0),
-    customer: {
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      notes: notes?.trim() || undefined,
-    },
-    groups: orderGroups,
+  // Groups, then items. If anything fails, remove the order (cascade) so no half-saved order is left.
+  const undo = async () => {
+    await db.from("orders").delete().eq("id", row.id);
+    return fail("Could not place your order. Please try again.", 500);
   };
 
-  return NextResponse.json(order);
+  const { data: groupRows, error: groupError } = await db
+    .from("order_groups")
+    .insert(
+      order.groups.map((g) => ({
+        order_id: row.id,
+        vendor_id: g.vendorId,
+        label: g.label,
+        subtotal_naira: g.subtotalNaira,
+      }))
+    )
+    .select("id, vendor_id");
+  if (groupError || !groupRows) {
+    console.error("order groups insert failed", groupError?.message);
+    return undo();
+  }
+  const groupIdByVendor = new Map(groupRows.map((g) => [g.vendor_id ?? "pharmacy", g.id]));
+
+  const { error: itemError } = await db.from("order_items").insert(
+    order.groups.flatMap((g) =>
+      g.items.map((i) => ({
+        order_id: row.id,
+        group_id: groupIdByVendor.get(g.vendorId ?? "pharmacy"),
+        product_id: i.productId,
+        name: i.name,
+        quantity: i.quantity,
+        unit_price_naira: i.unitPriceNaira,
+        requires_prescription: i.requiresPrescription,
+      }))
+    )
+  );
+  if (itemError) {
+    console.error("order items insert failed", itemError.message);
+    return undo();
+  }
+
+  return NextResponse.json({ reference: order.reference });
 }

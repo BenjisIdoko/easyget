@@ -7,7 +7,6 @@ import { Banknote, Loader2 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useCatalog } from "@/context/catalog-context";
 import { formatNaira } from "@/lib/format";
-import { LAST_ORDER_KEY, type OrderSummary } from "@/lib/orders";
 
 export default function CheckoutPage() {
   const { lines, subtotalNaira } = useCart();
@@ -26,6 +25,8 @@ export default function CheckoutPage() {
     address: "",
     notes: "",
   });
+  // Honeypot: hidden from people, filled by bots; the server refuses orders that fill it.
+  const [website, setWebsite] = useState("");
 
   const items = lines
     .map((line) => ({ line, product: getProduct(line.productId) }))
@@ -52,7 +53,7 @@ export default function CheckoutPage() {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines, customer: form }),
+        body: JSON.stringify({ lines, customer: form, website }),
       });
       const data = await res.json();
 
@@ -62,9 +63,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      const order = data as OrderSummary;
-      window.sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
-      router.push(`/checkout/success?ref=${order.reference}`);
+      router.push(`/checkout/success?ref=${data.reference}`);
     } catch {
       setError("Could not place your order. Please check your connection and try again.");
       setSubmitting(false);
@@ -81,6 +80,18 @@ export default function CheckoutPage() {
             {error}
           </p>
         )}
+
+        <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Website
+            <input
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </label>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name">
