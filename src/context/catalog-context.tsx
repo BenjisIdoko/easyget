@@ -1,13 +1,15 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import type { Category, Product, Vendor } from "@/lib/types";
+import type { Category, Product, StoreSettings, Vendor } from "@/lib/types";
 import { DEFAULT_CATEGORIES, findCategory } from "@/lib/categories";
+import { DEFAULT_STORE_SETTINGS } from "@/lib/delivery";
 
 interface CatalogValue {
   products: Product[];
   vendors: Vendor[];
   categories: Category[];
+  storeSettings: StoreSettings;
   getProduct: (id: string) => Product | undefined;
   getVendor: (id: string | undefined) => Vendor | undefined;
   getCategory: (slug: string) => Category;
@@ -20,11 +22,13 @@ export function CatalogProvider({
   products,
   vendors,
   categories = DEFAULT_CATEGORIES,
+  storeSettings = DEFAULT_STORE_SETTINGS,
   children,
 }: {
   products: Product[];
   vendors: Vendor[];
   categories?: Category[];
+  storeSettings?: StoreSettings;
   children: React.ReactNode;
 }) {
   const value = useMemo<CatalogValue>(() => {
@@ -34,11 +38,12 @@ export function CatalogProvider({
       products,
       vendors,
       categories,
+      storeSettings,
       getProduct: (id) => byId.get(id),
       getVendor: (id) => (id ? vendorById.get(id) : undefined),
       getCategory: (slug) => findCategory(categories, slug),
     };
-  }, [products, vendors, categories]);
+  }, [products, vendors, categories, storeSettings]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }

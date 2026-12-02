@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Keeps the staff member's Supabase session cookie fresh on admin pages. */
+/** Keeps the signed-in user's Supabase session cookie fresh on auth-aware routes. */
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -26,4 +26,6 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: "/admin/:path*" };
+export const config = {
+  matcher: ["/admin/:path*", "/account/:path*", "/checkout"],
+};

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { CartBadge } from "@/components/cart-badge";
 
@@ -45,14 +45,27 @@ export function Navbar() {
           })}
         </nav>
 
-        <Link
-          href="/cart"
-          className="relative grid h-11 w-11 place-items-center rounded-full bg-ink text-white press hover:bg-brand-dark"
-          aria-label={itemCount > 0 ? `View cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}` : "View cart"}
-        >
-          <ShoppingCart className="h-5 w-5" />
-          <CartBadge className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white ring-2 ring-background" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/account"
+            className={`grid h-11 w-11 place-items-center rounded-full press ${
+              pathname.startsWith("/account")
+                ? "bg-brand-light text-brand-dark"
+                : "bg-surface text-foreground/80 shadow-xs hover:text-brand"
+            }`}
+            aria-label="Account and orders"
+          >
+            <User className="h-5 w-5" />
+          </Link>
+          <Link
+            href="/cart"
+            className="relative grid h-11 w-11 place-items-center rounded-full bg-ink text-white press hover:bg-brand-dark"
+            aria-label={itemCount > 0 ? `View cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}` : "View cart"}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            <CartBadge className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white ring-2 ring-background" />
+          </Link>
+        </div>
       </div>
     </header>
   );

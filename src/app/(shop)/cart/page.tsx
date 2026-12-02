@@ -5,7 +5,6 @@ import { ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useToast } from "@/context/toast-context";
 import { useCatalog } from "@/context/catalog-context";
-import { DEFAULT_DELIVERY_AREA, FLAT_DELIVERY_FEE_NAIRA } from "@/lib/delivery";
 import { formatNaira } from "@/lib/format";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { ProductImage } from "@/components/product-image";
@@ -13,7 +12,9 @@ import { ProductImage } from "@/components/product-image";
 export default function CartPage() {
   const { lines, setQuantity, removeItem, addItem, subtotalNaira } = useCart();
   const { show } = useToast();
-  const { getProduct } = useCatalog();
+  const { getProduct, storeSettings } = useCatalog();
+  const deliveryFee = storeSettings.deliveryFeeNaira;
+  const deliveryArea = storeSettings.deliveryArea;
 
   const remove = (productId: string, name: string, quantity: number) => {
     removeItem(productId);
@@ -101,12 +102,12 @@ export default function CartPage() {
           <span className="font-semibold">{formatNaira(subtotalNaira)}</span>
         </div>
         <div className="mt-1.5 flex justify-between text-sm">
-          <span className="text-muted">Delivery ({DEFAULT_DELIVERY_AREA})</span>
-          <span className="font-medium">{formatNaira(FLAT_DELIVERY_FEE_NAIRA)}</span>
+          <span className="text-muted">Delivery ({deliveryArea})</span>
+          <span className="font-medium">{formatNaira(deliveryFee)}</span>
         </div>
         <div className="mt-4 flex justify-between border-t border-border pt-3 text-base font-semibold">
           <span>Total</span>
-          <span>{formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}</span>
+          <span>{formatNaira(subtotalNaira + deliveryFee)}</span>
         </div>
         <Link href="/checkout" className="pill-btn mt-6 h-14 w-full">
           Proceed to checkout

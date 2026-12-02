@@ -3,13 +3,23 @@ import { isSupabaseConfigured, supabase } from "./supabase";
 import { products as mockProducts } from "./products";
 import { vendors as mockVendors } from "./menus";
 import { DEFAULT_CATEGORIES, deriveSubcategoriesFromProducts } from "./categories";
-import type { Category, CategoryTone, CategoryVendorMode, Product, Subcategory, Vendor } from "./types";
+import { DEFAULT_STORE_SETTINGS } from "./delivery";
+import type {
+  Category,
+  CategoryTone,
+  CategoryVendorMode,
+  Product,
+  StoreSettings,
+  Subcategory,
+  Vendor,
+} from "./types";
 
 export interface Catalog {
   products: Product[];
   vendors: Vendor[];
   categories?: Category[];
   subcategories?: Subcategory[];
+  storeSettings?: StoreSettings;
 }
 
 function isMissingRelationError(error: { code?: string; message?: string } | null): boolean {
@@ -38,10 +48,11 @@ export async function fetchCatalog(): Promise<Catalog> {
       vendors: mockVendors,
       categories: DEFAULT_CATEGORIES,
       subcategories: deriveSubcategoriesFromProducts(mockProducts),
+      storeSettings: DEFAULT_STORE_SETTINGS,
     };
   }
 
-  const [vendorRes, productRes, categoryRes, subcategoryRes] = await Promise.all([
+  const [vendorRes, productRes, categoryRes, subcategoryRes, settingsRes] = await Promise.all([
     supabase.from("vendors").select("id, name").order("name"),
     supabase
       .from("products")
@@ -59,6 +70,11 @@ export async function fetchCatalog(): Promise<Catalog> {
       .select("id, category_slug, slug, name")
       .order("sort_order")
       .order("name"),
+    supabase
+      .from("store_settings")
+      .select("store_name, delivery_area, delivery_fee_naira, support_phone, support_whatsapp, business_hours")
+      .eq("id", 1)
+      .maybeSingle(),
   ]);
 
   if (vendorRes.error) throw new Error(`Could not load vendors: ${vendorRes.error.message}`);
@@ -118,11 +134,29 @@ export async function fetchCatalog(): Promise<Catalog> {
     }));
   }
 
+  let storeSettings: StoreSettings = DEFAULT_STORE_SETTINGS;
+  if (!settingsRes.error && settingsRes.data) {
+    storeSettings = {
+      storeName: settingsRes.data.store_name || DEFAULT_STORE_SETTINGS.storeName,
+      deliveryArea: settingsRes.data.delivery_area || DEFAULT_STORE_SETTINGS.deliveryArea,
+      deliveryFeeNaira:
+        typeof settingsRes.data.delivery_fee_naira === "number"
+          ? settingsRes.data.delivery_fee_naira
+          : DEFAULT_STORE_SETTINGS.deliveryFeeNaira,
+      supportPhone: settingsRes.data.support_phone ?? "",
+      supportWhatsapp: settingsRes.data.support_whatsapp || DEFAULT_STORE_SETTINGS.supportWhatsapp,
+      businessHours: settingsRes.data.business_hours || DEFAULT_STORE_SETTINGS.businessHours,
+    };
+  } else if (settingsRes.error && !isMissingRelationError(settingsRes.error)) {
+    throw new Error(`Could not load store settings: ${settingsRes.error.message}`);
+  }
+
   return {
     vendors: vendorRes.data,
     products,
     categories,
     subcategories,
+    storeSettings,
   };
 }
 
