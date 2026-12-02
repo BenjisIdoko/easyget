@@ -96,6 +96,14 @@
   --font-display: var(--font-display);
 }
 
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+}
+
 body {
   background: linear-gradient(#f1ebfd, var(--background) 480px) no-repeat,
     var(--background);
