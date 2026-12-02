@@ -5,6 +5,7 @@ import { ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useToast } from "@/context/toast-context";
 import { useCatalog } from "@/context/catalog-context";
+import { DEFAULT_DELIVERY_AREA, FLAT_DELIVERY_FEE_NAIRA } from "@/lib/delivery";
 import { formatNaira } from "@/lib/format";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { ProductImage } from "@/components/product-image";
@@ -60,7 +61,7 @@ export default function CartPage() {
           {items.map(({ line, product }) => (
             <li
               key={line.productId}
-              className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl bg-surface p-3 ring-1 ring-border/70"
+              className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl bg-surface p-3 shadow-sm shadow-brand/5"
             >
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
                 <ProductImage product={product!} sizes="80px" />
@@ -93,15 +94,19 @@ export default function CartPage() {
         </ul>
       </div>
 
-      <div className="h-fit rounded-3xl bg-surface p-6 ring-1 ring-border/70">
+      <div className="h-fit rounded-3xl bg-surface p-6 shadow-sm shadow-brand/5">
         <h2 className="font-display text-lg font-semibold">Order summary</h2>
         <div className="mt-4 flex justify-between text-sm">
           <span className="text-muted">Subtotal</span>
           <span className="font-semibold">{formatNaira(subtotalNaira)}</span>
         </div>
-        <div className="mt-1 flex justify-between text-sm">
-          <span className="text-muted">Delivery</span>
-          <span className="font-medium">Calculated at checkout</span>
+        <div className="mt-1.5 flex justify-between text-sm">
+          <span className="text-muted">Delivery ({DEFAULT_DELIVERY_AREA})</span>
+          <span className="font-medium">{formatNaira(FLAT_DELIVERY_FEE_NAIRA)}</span>
+        </div>
+        <div className="mt-4 flex justify-between border-t border-border pt-3 text-base font-semibold">
+          <span>Total</span>
+          <span>{formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}</span>
         </div>
         <Link href="/checkout" className="pill-btn mt-6 h-14 w-full">
           Proceed to checkout

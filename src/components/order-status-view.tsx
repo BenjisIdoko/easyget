@@ -30,14 +30,17 @@ export function OrderStatusView({ order }: { order: PublicOrder }) {
       <h1 className="rise-in mt-5 font-display text-2xl font-semibold">{HEADLINE[order.status]}</h1>
       <p className="mt-2 max-w-md text-sm text-muted">
         Order <code>{order.reference}</code>.{" "}
-        {order.status === "new" && "Our team will contact you to confirm the delivery fee and time."}
+        {order.status === "new" &&
+          (feeKnown
+            ? "Our team will contact you shortly to confirm your delivery time."
+            : "Our team will contact you to confirm the delivery fee and time.")}
         {order.status === "confirmed" && "We're preparing it now."}
         {order.status === "out_for_delivery" && "Your rider is on the way. Have your payment ready."}
         {order.status === "delivered" && "Thank you for ordering with EasyGet."}
         {cancelled && "If you didn't expect this, please contact us."}
       </p>
 
-      <div className="mt-6 w-full max-w-md space-y-4 rounded-3xl bg-surface p-5 text-left ring-1 ring-border/70">
+      <div className="mt-6 w-full max-w-md space-y-4 rounded-3xl bg-surface p-5 text-left shadow-sm shadow-brand/5">
         {order.groups.map((g) => (
           <div key={g.label} className={g.status === "cancelled" ? "opacity-50" : ""}>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">

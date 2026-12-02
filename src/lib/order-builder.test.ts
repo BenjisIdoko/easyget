@@ -51,7 +51,8 @@ describe("buildOrder", () => {
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.order.totalNaira).toBe(2000 * 2 + 2500 + 3000 + 2200);
+    expect(r.order.deliveryFeeNaira).toBe(1200);
+    expect(r.order.totalNaira).toBe(2000 * 2 + 2500 + 3000 + 2200 + 1200);
     expect(r.order.groups.map((g) => [g.label, g.vendorId, g.subtotalNaira])).toEqual([
       ["Night Orchard", "v1", 6500],
       ["Kennek", "v2", 3000],
