@@ -172,7 +172,7 @@ export default async function DashboardPage() {
       <section aria-label="Summary counts" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {cards.map(({ label, value, hint, href, icon: Icon, tone }) => (
           <Link key={label} href={href} className="group block focus-visible:outline-none">
-            <Card className="h-full gap-4 py-5 transition hover:border-brand/40 hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring">
+            <Card className="h-full gap-4 py-5 transition hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 px-5 pb-0">
                 <span className={`grid size-9 place-items-center rounded-lg ${tone}`}>
                   <Icon className="size-4" aria-hidden />

@@ -23,7 +23,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
 
   return (
     <div
-      className="rise-in group flex flex-col overflow-hidden rounded-3xl bg-surface p-2 shadow-sm shadow-brand/5 ring-1 ring-border/70 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
+      className="rise-in group flex flex-col overflow-hidden rounded-3xl bg-surface p-2 shadow-sm shadow-brand/5 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
       style={{ "--i": Math.min(index, 8) } as React.CSSProperties}
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">

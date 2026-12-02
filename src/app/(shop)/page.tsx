@@ -70,7 +70,7 @@ export default async function Home() {
             <Link
               key={href}
               href={href}
-              className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 ring-1 ring-border/70 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
+              className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-sm shadow-brand/5 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
             >
               <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone}`}>
                 <Icon className="h-6 w-6" />
@@ -85,7 +85,7 @@ export default async function Home() {
             <Link
               key={cat.slug}
               href={categoryHref(cat.slug)}
-              className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 ring-1 ring-border/70 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
+              className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-sm shadow-brand/5 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/10"
             >
               <span className={`grid h-12 w-12 place-items-center rounded-2xl text-2xl ${CATEGORY_TONE_BADGE[cat.tone]}`} aria-hidden>
                 {cat.emoji}

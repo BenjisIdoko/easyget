@@ -304,7 +304,7 @@ export default async function OrdersPage(props: {
               return (
                 <li key={order.id}>
                   <Link href={`/admin/orders/${order.id}`} className="block">
-                    <Card className="py-4 transition hover:border-brand/40">
+                    <Card className="py-4 transition hover:shadow-md">
                       <CardContent className="space-y-2.5 px-4">
                         <div className="flex items-start justify-between gap-2">
                           <code className="text-sm font-semibold text-foreground">{order.reference}</code>
