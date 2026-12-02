@@ -1,9 +1,11 @@
 import type { Catalog } from "./catalog";
 import { findCategory } from "./categories";
+import { FLAT_DELIVERY_FEE_NAIRA } from "./delivery";
 
 export interface BuiltOrder {
   reference: string;
   customer: { fullName: string; phone: string; address: string; notes?: string };
+  deliveryFeeNaira: number;
   totalNaira: number;
   groups: {
     /** Restaurant id, or null for non-vendor items (e.g. pharmacy). */
@@ -43,7 +45,11 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
  * come from the catalogue, never from the request. Text is kept as given:
  * escaping is the renderer's job.
  */
-export function buildOrder(input: unknown, catalog: Catalog): BuildResult {
+export function buildOrder(
+  input: unknown,
+  catalog: Catalog,
+  deliveryFeeNaira: number = FLAT_DELIVERY_FEE_NAIRA
+): BuildResult {
   if (!isRecord(input)) return bad("Invalid order.");
 
   // Honeypot: real customers never see or fill this field.
@@ -111,12 +117,14 @@ export function buildOrder(input: unknown, catalog: Catalog): BuildResult {
   }
 
   const orderGroups = [...groups.values()];
+  const itemsSubtotal = orderGroups.reduce((sum, g) => sum + g.subtotalNaira, 0);
   return {
     ok: true,
     order: {
       reference: generateReference(),
       customer: { fullName, phone, address, notes: notes || undefined },
-      totalNaira: orderGroups.reduce((sum, g) => sum + g.subtotalNaira, 0),
+      deliveryFeeNaira,
+      totalNaira: itemsSubtotal + deliveryFeeNaira,
       groups: orderGroups,
     },
   };

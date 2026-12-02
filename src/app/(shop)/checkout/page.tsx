@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Banknote, Loader2 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useCatalog } from "@/context/catalog-context";
+import { DEFAULT_DELIVERY_AREA, FLAT_DELIVERY_FEE_NAIRA } from "@/lib/delivery";
 import { formatNaira } from "@/lib/format";
 
 export default function CheckoutPage() {
@@ -155,12 +156,12 @@ export default function CheckoutPage() {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Placing order…
             </>
           ) : (
-            `Place order · ${formatNaira(subtotalNaira)}`
+            `Place order · ${formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}`
           )}
         </button>
       </form>
 
-      <div className="h-fit rounded-3xl bg-surface p-6 ring-1 ring-border/70">
+      <div className="h-fit rounded-3xl bg-surface p-6 shadow-sm shadow-brand/5">
         <h2 className="font-display text-lg font-semibold">Order summary</h2>
         <ul className="mt-4 space-y-3 text-sm">
           {items.map(({ line, product }) => (
@@ -174,12 +175,22 @@ export default function CheckoutPage() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex justify-between border-t border-border pt-4 font-semibold">
-          <span>Total</span>
-          <span>{formatNaira(subtotalNaira)}</span>
+        <div className="mt-4 space-y-1.5 border-t border-border pt-4 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted">Subtotal</span>
+            <span className="font-medium">{formatNaira(subtotalNaira)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted">Delivery ({DEFAULT_DELIVERY_AREA})</span>
+            <span className="font-medium">{formatNaira(FLAT_DELIVERY_FEE_NAIRA)}</span>
+          </div>
+          <div className="flex justify-between pt-2 text-base font-semibold">
+            <span>Total</span>
+            <span>{formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}</span>
+          </div>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          Delivery fee is confirmed by our team and paid with your order.
+        <p className="mt-3 text-xs text-muted">
+          Flat {formatNaira(FLAT_DELIVERY_FEE_NAIRA)} delivery within {DEFAULT_DELIVERY_AREA}, paid on delivery with your order.
         </p>
       </div>
     </section>

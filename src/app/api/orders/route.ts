@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       phone: order.customer.phone,
       address: order.customer.address,
       notes: order.customer.notes ?? null,
+      delivery_fee_naira: order.deliveryFeeNaira,
       total_naira: order.totalNaira,
     })
     .select("id")
