@@ -3,10 +3,16 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Eye, EyeOff, Loader2, Pencil, ShieldAlert } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Loader2, Pencil, ShieldAlert } from "lucide-react";
 import { setHidden, setInStock, setPrice } from "@/app/(admin)/admin/(panel)/products/actions";
 import { CATEGORY_TONE_BACKDROP } from "@/lib/categories";
 import type { CategoryTone, ProductCategory } from "@/lib/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export interface AdminProductRowData {
   id: string;
@@ -76,146 +82,153 @@ export function ProductListRow({ product }: { product: AdminProductRowData }) {
   const backdrop = CATEGORY_TONE_BACKDROP[product.categoryTone] ?? "bg-brand-light";
 
   return (
-    <li
-      className={`rounded-3xl bg-surface p-4 ring-1 ring-border transition ${
-        product.isHidden ? "opacity-75" : ""
-      }`}
-    >
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        {/* Thumbnail + identity */}
-        <div className="flex min-w-0 items-center gap-3">
-          <div
-            className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border ${backdrop}`}
-          >
-            {product.imageUrl && !imgFailed ? (
-              <Image
-                src={product.imageUrl}
-                alt={product.name}
-                fill
-                sizes="56px"
-                className="object-cover"
-                onError={() => setImgFailed(true)}
-              />
-            ) : (
-              <div className="grid h-full w-full place-items-center text-2xl" aria-hidden>
-                {product.imageEmoji}
+    <li>
+      <Card className={cn("py-4 transition", product.isHidden && "opacity-75")}>
+        <CardContent className="space-y-2.5 px-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            {/* Thumbnail + identity */}
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                className={cn(
+                  "relative size-14 shrink-0 overflow-hidden rounded-xl border border-border",
+                  backdrop
+                )}
+              >
+                {product.imageUrl && !imgFailed ? (
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                    onError={() => setImgFailed(true)}
+                  />
+                ) : (
+                  <div className="grid size-full place-items-center text-2xl" aria-hidden>
+                    {product.imageEmoji}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Link
-                href={`/admin/products/${product.id}`}
-                className="truncate font-semibold text-foreground hover:text-brand"
-              >
-                {product.name}
-              </Link>
-              {product.requiresPrescription && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-pharmacy-light px-2 py-0.5 text-[11px] font-semibold text-pharmacy">
-                  <ShieldAlert className="h-3 w-3" aria-hidden /> Rx
-                </span>
-              )}
-              {product.isHidden && (
-                <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-semibold text-muted ring-1 ring-border">
-                  Hidden
-                </span>
-              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link
+                    href={`/admin/products/${product.id}`}
+                    className="truncate font-semibold text-foreground hover:text-brand"
+                  >
+                    {product.name}
+                  </Link>
+                  {product.requiresPrescription && (
+                    <Badge
+                      variant="outline"
+                      className="border-pharmacy/20 bg-pharmacy-light text-[11px] text-pharmacy"
+                    >
+                      <ShieldAlert className="size-3" aria-hidden /> Rx
+                    </Badge>
+                  )}
+                  {product.isHidden && (
+                    <Badge variant="secondary" className="text-[11px] text-muted-foreground">
+                      Hidden
+                    </Badge>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {product.vendorName ?? product.categoryName} · {product.subcategory}
+                </p>
+              </div>
             </div>
-            <p className="mt-0.5 truncate text-xs text-muted">
-              {product.vendorName ?? product.categoryName} · {product.subcategory}
-            </p>
-          </div>
-        </div>
 
-        {/* Controls: inline price + quick toggles + edit link */}
-        <div className="flex flex-wrap items-center gap-2">
-          <form onSubmit={handlePriceSubmit} className="flex items-center gap-1.5">
-            <label className="sr-only" htmlFor={`price-${product.id}`}>
-              Price in Naira for {product.name}
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
-                ₦
-              </span>
-              <input
-                id={`price-${product.id}`}
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={10000000}
-                step={1}
-                value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
-                className="min-h-11 w-28 rounded-full border border-border bg-background pl-7 pr-3 text-sm font-semibold tabular-nums outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-              />
-            </div>
-            {(priceDirty || pendingPrice || priceSaved) && (
-              <button
-                type="submit"
-                disabled={pendingPrice}
-                className="press inline-flex min-h-11 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+            {/* Inline price + quick toggles + edit */}
+            <div className="flex flex-wrap items-center gap-2">
+              <form onSubmit={handlePriceSubmit} className="flex items-center gap-1.5">
+                <label className="sr-only" htmlFor={`price-${product.id}`}>
+                  Price in Naira for {product.name}
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                    ₦
+                  </span>
+                  <Input
+                    id={`price-${product.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={10000000}
+                    step={1}
+                    value={priceInput}
+                    onChange={(e) => setPriceInput(e.target.value)}
+                    className="h-11 w-28 pl-7 font-semibold tabular-nums"
+                  />
+                </div>
+                {(priceDirty || pendingPrice || priceSaved) && (
+                  <Button type="submit" size="sm" disabled={pendingPrice} className="min-h-11 px-3.5">
+                    {pendingPrice ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    ) : priceSaved ? (
+                      <>
+                        <Check className="size-3.5" aria-hidden /> Saved
+                      </>
+                    ) : (
+                      "Save"
+                    )}
+                  </Button>
+                )}
+              </form>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pendingStock}
+                onClick={handleToggleStock}
+                aria-pressed={product.inStock}
+                className={cn(
+                  "min-h-11 px-3.5 text-xs font-semibold",
+                  product.inStock
+                    ? "border-pharmacy/25 bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15 hover:text-pharmacy"
+                    : "border-destructive/25 bg-red-50 text-destructive hover:bg-red-100 hover:text-destructive"
+                )}
               >
-                {pendingPrice ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                ) : priceSaved ? (
+                {product.inStock ? "In stock" : "Out of stock"}
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pendingHidden}
+                onClick={handleToggleHidden}
+                aria-pressed={product.isHidden}
+                aria-label={product.isHidden ? `Show ${product.name}` : `Hide ${product.name}`}
+                className="min-h-11 gap-1.5 px-3.5 text-xs font-semibold"
+              >
+                {product.isHidden ? (
                   <>
-                    <Check className="h-3.5 w-3.5" aria-hidden /> Saved
+                    <EyeOff className="size-3.5 text-muted-foreground" aria-hidden /> Hidden
                   </>
                 ) : (
-                  "Save"
+                  <>
+                    <Eye className="size-3.5 text-brand" aria-hidden /> Visible
+                  </>
                 )}
-              </button>
-            )}
-          </form>
+              </Button>
 
-          <button
-            type="button"
-            disabled={pendingStock}
-            onClick={handleToggleStock}
-            aria-pressed={product.inStock}
-            className={`press min-h-11 rounded-full px-3.5 text-xs font-semibold transition disabled:opacity-60 ${
-              product.inStock
-                ? "bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15"
-                : "bg-red-50 text-danger hover:bg-red-100"
-            }`}
-          >
-            {product.inStock ? "In stock" : "Out of stock"}
-          </button>
+              <Button asChild size="sm" variant="outline" className="min-h-11 gap-1.5 px-3.5 text-xs font-semibold">
+                <Link href={`/admin/products/${product.id}`}>
+                  <Pencil className="size-3.5" aria-hidden /> Edit
+                </Link>
+              </Button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            disabled={pendingHidden}
-            onClick={handleToggleHidden}
-            aria-pressed={product.isHidden}
-            aria-label={product.isHidden ? `Show ${product.name}` : `Hide ${product.name}`}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background px-3.5 text-xs font-semibold text-foreground ring-1 ring-border hover:ring-brand disabled:opacity-60"
-          >
-            {product.isHidden ? (
-              <>
-                <EyeOff className="h-3.5 w-3.5 text-muted" aria-hidden /> Hidden
-              </>
-            ) : (
-              <>
-                <Eye className="h-3.5 w-3.5 text-brand" aria-hidden /> Visible
-              </>
-            )}
-          </button>
-
-          <Link
-            href={`/admin/products/${product.id}`}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background px-3.5 text-xs font-semibold text-ink ring-1 ring-border hover:text-brand"
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <p role="alert" className="mt-2 rounded-2xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">
-          {error}
-        </p>
-      )}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
     </li>
   );
 }

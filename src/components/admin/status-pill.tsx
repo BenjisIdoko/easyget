@@ -1,4 +1,6 @@
 import type { GroupStatus, OrderStatus } from "@/lib/order-status";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export type PaymentStatus = "unpaid" | "paid";
 
@@ -19,52 +21,46 @@ export const GROUP_STATUS_LABEL: Record<GroupStatus, string> = {
 };
 
 const ORDER_STATUS_STYLE: Record<OrderStatus, string> = {
-  new: "bg-brand-light text-brand-dark",
-  confirmed: "bg-food-light text-food-dark",
-  out_for_delivery: "bg-sky-100 text-sky-900",
-  delivered: "bg-pharmacy-light text-pharmacy",
-  cancelled: "bg-red-50 text-danger",
+  new: "border-brand/20 bg-brand-light text-brand-dark",
+  confirmed: "border-food/25 bg-food-light text-food-dark",
+  out_for_delivery: "border-sky-200 bg-sky-50 text-sky-900",
+  delivered: "border-pharmacy/20 bg-pharmacy-light text-pharmacy",
+  cancelled: "border-destructive/20 bg-red-50 text-destructive",
 };
 
 const GROUP_STATUS_STYLE: Record<GroupStatus, string> = {
-  pending: "bg-brand-light text-brand-dark",
-  confirmed: "bg-food-light text-food-dark",
-  ready: "bg-sky-100 text-sky-900",
-  picked_up: "bg-pharmacy-light text-pharmacy",
-  cancelled: "bg-red-50 text-danger",
+  pending: "border-brand/20 bg-brand-light text-brand-dark",
+  confirmed: "border-food/25 bg-food-light text-food-dark",
+  ready: "border-sky-200 bg-sky-50 text-sky-900",
+  picked_up: "border-pharmacy/20 bg-pharmacy-light text-pharmacy",
+  cancelled: "border-destructive/20 bg-red-50 text-destructive",
 };
 
 const PAYMENT_STATUS_STYLE: Record<PaymentStatus, string> = {
-  unpaid: "bg-food-light text-food-dark",
-  paid: "bg-pharmacy-light text-pharmacy",
+  unpaid: "border-food/25 bg-food-light text-food-dark",
+  paid: "border-pharmacy/20 bg-pharmacy-light text-pharmacy",
 };
 
 export function OrderStatusPill({ status }: { status: OrderStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${ORDER_STATUS_STYLE[status]}`}
-    >
+    <Badge variant="outline" className={cn("font-semibold", ORDER_STATUS_STYLE[status])}>
       {ORDER_STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }
 
 export function GroupStatusPill({ status }: { status: GroupStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${GROUP_STATUS_STYLE[status]}`}
-    >
+    <Badge variant="outline" className={cn("font-semibold", GROUP_STATUS_STYLE[status])}>
       {GROUP_STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }
 
 export function PaymentStatusPill({ status }: { status: PaymentStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${PAYMENT_STATUS_STYLE[status]}`}
-    >
+    <Badge variant="outline" className={cn("font-semibold", PAYMENT_STATUS_STYLE[status])}>
       {status === "paid" ? "Paid" : "Unpaid"}
-    </span>
+    </Badge>
   );
 }

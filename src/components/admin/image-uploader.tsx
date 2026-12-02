@@ -2,11 +2,14 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { Loader2, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Loader2, Trash2, Upload } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
 import { validateImageFile } from "@/lib/admin-catalog";
 import { CATEGORY_TONE_BACKDROP } from "@/lib/categories";
 import type { CategoryTone } from "@/lib/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function ImageUploader({
   value,
@@ -75,7 +78,10 @@ export function ImageUploader({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-4">
         <div
-          className={`relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border ${backdrop}`}
+          className={cn(
+            "relative size-24 shrink-0 overflow-hidden rounded-xl border border-border",
+            backdrop
+          )}
         >
           {value && !previewFailed ? (
             <Image
@@ -87,7 +93,7 @@ export function ImageUploader({
               onError={() => setPreviewFailed(true)}
             />
           ) : (
-            <div className="grid h-full w-full place-items-center text-4xl" aria-hidden>
+            <div className="grid size-full place-items-center text-4xl" aria-hidden>
               {emojiFallback || "🛍️"}
             </div>
           )}
@@ -102,46 +108,48 @@ export function ImageUploader({
             className="sr-only"
           />
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+              className="min-h-11"
             >
               {uploading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Uploading…
+                  <Loader2 className="size-4 animate-spin" aria-hidden /> Uploading…
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4" aria-hidden /> {value ? "Replace photo" : "Upload photo"}
+                  <Upload className="size-4" aria-hidden /> {value ? "Replace photo" : "Upload photo"}
                 </>
               )}
-            </button>
+            </Button>
 
             {value && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 disabled={uploading}
                 onClick={() => {
                   setError(null);
                   setPreviewFailed(false);
                   onChange(null);
                 }}
-                className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background px-4 text-xs font-semibold text-danger ring-1 ring-border hover:bg-red-50"
+                className="min-h-11 text-destructive hover:bg-red-50 hover:text-destructive"
               >
-                <Trash2 className="h-4 w-4" aria-hidden /> Remove
-              </button>
+                <Trash2 className="size-4" aria-hidden /> Remove
+              </Button>
             )}
           </div>
-          <p className="text-xs text-muted">JPEG, PNG, or WebP · up to 2 MB.</p>
+          <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP · up to 2 MB.</p>
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-danger">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
     </div>
   );

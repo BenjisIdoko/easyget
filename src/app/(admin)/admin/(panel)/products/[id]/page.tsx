@@ -6,6 +6,8 @@ import { UUID_RE } from "@/lib/admin-order-format";
 import { loadAdminTaxonomy } from "@/lib/admin-category-loader";
 import type { ProductCategory } from "@/lib/types";
 import { ProductForm, type AdminVendorOption } from "@/components/admin/product-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -34,15 +36,16 @@ export default async function EditProductPage(props: { params: Promise<{ id: str
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link
-          href="/admin/products"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-brand"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to products
-        </Link>
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-display text-2xl font-semibold">Edit product</h1>
-          <code className="text-xs text-muted">{p.slug}</code>
+        <Button asChild variant="ghost" size="sm" className="-ml-2 min-h-11 text-muted-foreground">
+          <Link href="/admin/products">
+            <ArrowLeft className="size-4" aria-hidden /> Back to products
+          </Link>
+        </Button>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Edit product</h1>
+          <Badge variant="outline" className="font-mono text-xs text-muted-foreground">
+            {p.slug}
+          </Badge>
         </div>
       </div>
 

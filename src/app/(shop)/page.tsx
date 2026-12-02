@@ -32,7 +32,7 @@ const services = [
 ] as const;
 
 export default async function Home() {
-  const { products, categories = DEFAULT_CATEGORIES } = await getCatalog();
+  const { categories = DEFAULT_CATEGORIES } = await getCatalog();
   const extraCategories = categories.filter((c) => c.slug !== "pharmacy" && c.slug !== "food");
 
   return (
@@ -46,7 +46,7 @@ export default async function Home() {
         </p>
 
         <div className="mt-5">
-          <HomeBrowser products={products} categories={categories}>
+          <HomeBrowser>
             <div className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-dark p-6 text-white">
               <div className="max-w-[16rem] sm:max-w-md">
                 <p className="font-display text-2xl font-semibold leading-tight">{promo.title}</p>

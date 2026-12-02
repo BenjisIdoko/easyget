@@ -2,12 +2,18 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, Loader2, Plus, Store } from "lucide-react";
+import { AlertCircle, Check, Loader2, Plus, Store } from "lucide-react";
 import {
   createRestaurant,
   renameRestaurant,
   setRestaurantActive,
 } from "@/app/(admin)/admin/(panel)/restaurants/actions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 export interface AdminRestaurantView {
   id: string;
@@ -50,85 +56,87 @@ function RestaurantRow({ restaurant }: { restaurant: AdminRestaurantView }) {
   }
 
   return (
-    <li
-      className={`rounded-3xl bg-surface p-4 ring-1 ring-border transition ${
-        restaurant.isActive ? "" : "opacity-75"
-      }`}
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleRename} className="flex flex-1 flex-wrap items-center gap-2">
-          <span
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
-              restaurant.isActive ? "bg-food-light text-food-dark" : "bg-background text-muted"
-            }`}
-          >
-            <Store className="h-5 w-5" aria-hidden />
-          </span>
-          <label className="sr-only" htmlFor={`vendor-name-${restaurant.id}`}>
-            Restaurant name
-          </label>
-          <input
-            id={`vendor-name-${restaurant.id}`}
-            type="text"
-            maxLength={100}
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            className="input min-w-[180px] flex-1 font-medium"
-          />
-          {(dirty || pendingRename || saved) && (
-            <button
-              type="submit"
-              disabled={pendingRename}
-              className="press inline-flex min-h-11 items-center gap-1 rounded-full bg-ink px-4 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
-            >
-              {pendingRename ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              ) : saved ? (
-                <>
-                  <Check className="h-3.5 w-3.5" aria-hidden /> Saved
-                </>
-              ) : (
-                "Save name"
+    <li>
+      <Card className={cn("py-4 transition", !restaurant.isActive && "opacity-75")}>
+        <CardContent className="space-y-2.5 px-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <form onSubmit={handleRename} className="flex flex-1 flex-wrap items-center gap-2.5">
+              <span
+                className={cn(
+                  "grid size-10 shrink-0 place-items-center rounded-lg",
+                  restaurant.isActive
+                    ? "bg-food-light text-food-dark"
+                    : "bg-muted text-muted-foreground"
+                )}
+              >
+                <Store className="size-5" aria-hidden />
+              </span>
+              <label className="sr-only" htmlFor={`vendor-name-${restaurant.id}`}>
+                Restaurant name
+              </label>
+              <Input
+                id={`vendor-name-${restaurant.id}`}
+                type="text"
+                maxLength={100}
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                className="h-11 min-w-[180px] flex-1 font-medium"
+              />
+              {(dirty || pendingRename || saved) && (
+                <Button type="submit" size="sm" disabled={pendingRename} className="min-h-11 px-4">
+                  {pendingRename ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                  ) : saved ? (
+                    <>
+                      <Check className="size-3.5" aria-hidden /> Saved
+                    </>
+                  ) : (
+                    "Save name"
+                  )}
+                </Button>
               )}
-            </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild size="sm" variant="outline" className="min-h-11 px-3.5 text-xs font-semibold">
+                <Link href={`/admin/products?vendor=${restaurant.id}`}>
+                  {restaurant.productCount} {restaurant.productCount === 1 ? "item" : "items"}
+                </Link>
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pendingToggle}
+                onClick={handleToggleActive}
+                aria-pressed={restaurant.isActive}
+                className={cn(
+                  "min-h-11 px-4 text-xs font-semibold",
+                  restaurant.isActive
+                    ? "border-pharmacy/25 bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15 hover:text-pharmacy"
+                    : "border-destructive/25 bg-red-50 text-destructive hover:bg-red-100 hover:text-destructive"
+                )}
+              >
+                {pendingToggle ? "Updating…" : restaurant.isActive ? "Active" : "Inactive"}
+              </Button>
+            </div>
+          </div>
+
+          {!restaurant.isActive && (
+            <p className="text-xs text-muted-foreground">
+              Hidden from the storefront along with all its menu items.
+            </p>
           )}
-        </form>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/admin/products?vendor=${restaurant.id}`}
-            className="press inline-flex min-h-11 items-center rounded-full bg-background px-3.5 text-xs font-semibold text-foreground ring-1 ring-border hover:text-brand"
-          >
-            {restaurant.productCount} {restaurant.productCount === 1 ? "item" : "items"}
-          </Link>
-
-          <button
-            type="button"
-            disabled={pendingToggle}
-            onClick={handleToggleActive}
-            aria-pressed={restaurant.isActive}
-            className={`press min-h-11 rounded-full px-4 text-xs font-semibold transition disabled:opacity-60 ${
-              restaurant.isActive
-                ? "bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15"
-                : "bg-red-50 text-danger hover:bg-red-100"
-            }`}
-          >
-            {pendingToggle ? "Updating…" : restaurant.isActive ? "Active" : "Inactive"}
-          </button>
-        </div>
-      </div>
-
-      {!restaurant.isActive && (
-        <p className="mt-2 text-xs text-muted">
-          Hidden from the storefront along with all its menu items.
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-2 rounded-2xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">
-          {error}
-        </p>
-      )}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
     </li>
   );
 }
@@ -154,49 +162,60 @@ export function RestaurantManager({ restaurants }: { restaurants: AdminRestauran
   return (
     <div className="space-y-5">
       {/* Add restaurant form */}
-      <form onSubmit={handleCreate} className="rounded-3xl bg-surface p-4 ring-1 ring-border sm:p-5">
-        <label htmlFor="new-restaurant-name" className="font-display text-base font-semibold">
-          Add restaurant
-        </label>
-        <p className="mt-1 text-xs text-muted">
-          Restaurants can be deactivated to hide their menus, never deleted.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            id="new-restaurant-name"
-            type="text"
-            required
-            maxLength={100}
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="e.g. Mama Put Kitchen"
-            className="input min-w-[200px] flex-1"
-          />
-          <button type="submit" disabled={pendingCreate} className="pill-btn">
-            {pendingCreate ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Adding…
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden /> Add restaurant
-              </>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-display text-base">
+            <Label htmlFor="new-restaurant-name" className="font-display text-base font-semibold">
+              Add restaurant
+            </Label>
+          </CardTitle>
+          <CardDescription>
+            Restaurants can be deactivated to hide their menus, never deleted.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleCreate} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="new-restaurant-name"
+                type="text"
+                required
+                maxLength={100}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Mama Put Kitchen"
+                className="h-11 min-w-[200px] flex-1"
+              />
+              <Button type="submit" disabled={pendingCreate} className="min-h-11 px-5">
+                {pendingCreate ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> Adding…
+                  </>
+                ) : (
+                  <>
+                    <Plus className="size-4" aria-hidden /> Add restaurant
+                  </>
+                )}
+              </Button>
+            </div>
+            {createError && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" aria-hidden />
+                <AlertDescription>{createError}</AlertDescription>
+              </Alert>
             )}
-          </button>
-        </div>
-        {createError && (
-          <p role="alert" className="mt-2 text-xs font-medium text-danger">
-            {createError}
-          </p>
-        )}
-      </form>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* Restaurant list */}
       {restaurants.length === 0 ? (
-        <div className="rounded-3xl bg-surface px-5 py-12 text-center ring-1 ring-border">
-          <p className="font-display text-base font-semibold">No restaurants yet</p>
-          <p className="mt-1 text-sm text-muted">Add your first partner restaurant above.</p>
-        </div>
+        <Card>
+          <CardContent className="py-12 text-center">
+            <p className="font-display text-base font-semibold">No restaurants yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Add your first partner restaurant above.</p>
+          </CardContent>
+        </Card>
       ) : (
         <ul className="space-y-3">
           {restaurants.map((r) => (

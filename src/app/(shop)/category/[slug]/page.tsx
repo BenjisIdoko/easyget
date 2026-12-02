@@ -31,11 +31,9 @@ export default async function CustomCategoryPage(props: {
   if (slug === "pharmacy") redirect("/pharmacy");
   if (slug === "food") redirect("/food-market");
 
-  const { products: all, categories = DEFAULT_CATEGORIES } = await getCatalog();
+  const { categories = DEFAULT_CATEGORIES } = await getCatalog();
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
-
-  const products = all.filter((p) => p.category === category.slug);
 
   return (
     <section className="container-page py-6 md:py-12">
@@ -55,7 +53,7 @@ export default async function CustomCategoryPage(props: {
       </div>
 
       <div className="mt-6">
-        <CategoryBrowser products={products} />
+        <CategoryBrowser category={category.slug} />
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { loadAdminTaxonomy } from "@/lib/admin-category-loader";
 import { ProductForm, type AdminVendorOption } from "@/components/admin/product-form";
+import { Button } from "@/components/ui/button";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -15,13 +16,12 @@ export default async function NewProductPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link
-          href="/admin/products"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-brand"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to products
-        </Link>
-        <h1 className="mt-2 font-display text-2xl font-semibold">New product</h1>
+        <Button asChild variant="ghost" size="sm" className="-ml-2 min-h-11 text-muted-foreground">
+          <Link href="/admin/products">
+            <ArrowLeft className="size-4" aria-hidden /> Back to products
+          </Link>
+        </Button>
+        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">New product</h1>
       </div>
 
       <ProductForm

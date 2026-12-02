@@ -126,10 +126,10 @@ export async function fetchCatalog(): Promise<Catalog> {
   };
 }
 
-/** Cached for pages. Tagged "catalog" so admin edits can revalidate it. */
+/** Cached for pages. Tagged "catalog" so admin edits revalidate immediately via updateTag("catalog"). */
 export async function getCatalog(): Promise<Catalog> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag("catalog");
   return fetchCatalog();
 }

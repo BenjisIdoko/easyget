@@ -1,29 +1,43 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
 import { useCatalog } from "@/context/catalog-context";
 
-export function CategoryBrowser({ products }: { products: Product[] }) {
-  const { vendors } = useCatalog();
+const PAGE_SIZE = 24;
+
+export function CategoryBrowser({ category }: { category: string }) {
+  const { products: allProducts, vendors } = useCatalog();
+  const products = useMemo(
+    () => allProducts.filter((p) => p.category === category),
+    [allProducts, category]
+  );
+
   const subcategories = useMemo(
     () => ["All", ...Array.from(new Set(products.map((p) => p.subcategory)))],
     [products]
   );
   const [active, setActive] = useState("All");
   const [vendor, setVendor] = useState("all");
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   const vendorChoices = useMemo(
     () => vendors.filter((v) => products.some((p) => p.vendorId === v.id)),
     [products, vendors]
   );
 
-  const visible = products.filter(
-    (p) =>
-      (active === "All" || p.subcategory === active) &&
-      (vendor === "all" || p.vendorId === vendor)
+  const visible = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (active === "All" || p.subcategory === active) &&
+          (vendor === "all" || p.vendorId === vendor)
+      ),
+    [products, active, vendor]
   );
+
+  const shown = visible.slice(0, limit);
+  const remaining = visible.length - shown.length;
 
   return (
     <div>
@@ -31,7 +45,10 @@ export function CategoryBrowser({ products }: { products: Product[] }) {
         {subcategories.map((s) => (
           <button
             key={s}
-            onClick={() => setActive(s)}
+            onClick={() => {
+              setActive(s);
+              setLimit(PAGE_SIZE);
+            }}
             aria-pressed={active === s}
             className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold press ${
               active === s
@@ -49,7 +66,10 @@ export function CategoryBrowser({ products }: { products: Product[] }) {
           {[{ id: "all", name: "All restaurants" }, ...vendorChoices].map((v) => (
             <button
               key={v.id}
-              onClick={() => setVendor(v.id)}
+              onClick={() => {
+                setVendor(v.id);
+                setLimit(PAGE_SIZE);
+              }}
               aria-pressed={vendor === v.id}
               className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold press ${
                 vendor === v.id
@@ -68,11 +88,24 @@ export function CategoryBrowser({ products }: { products: Product[] }) {
           Nothing here yet — check back soon.
         </p>
       ) : (
-        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
-          {visible.map((p, i) => (
-            <ProductCard key={`${active}-${vendor}-${p.id}`} product={p} index={i} />
-          ))}
-        </div>
+        <>
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+            {shown.map((p, i) => (
+              <ProductCard key={`${active}-${vendor}-${p.id}`} product={p} index={i % PAGE_SIZE} />
+            ))}
+          </div>
+          {remaining > 0 && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setLimit((n) => n + PAGE_SIZE)}
+                className="pill-btn"
+              >
+                Show more ({remaining} remaining)
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

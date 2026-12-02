@@ -2,22 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import type { Category, Product } from "@/lib/types";
-import { DEFAULT_CATEGORIES } from "@/lib/categories";
+import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
+import { useCatalog } from "@/context/catalog-context";
 
 type Filter = "all" | Product["category"];
 
 export function HomeBrowser({
-  products,
-  categories = DEFAULT_CATEGORIES,
   children,
 }: {
-  products: Product[];
-  categories?: Category[];
   /** Rendered between the search/pills and the grid (promo banner). */
   children?: React.ReactNode;
 }) {
+  const { products, categories } = useCatalog();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 

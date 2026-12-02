@@ -1,5 +1,7 @@
+import { AlertCircle } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { RestaurantManager, type AdminRestaurantView } from "@/components/admin/restaurant-manager";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -39,17 +41,18 @@ export default async function RestaurantsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold">Restaurants</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Restaurants</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {activeCount} active of {restaurants.length} partner{" "}
           {restaurants.length === 1 ? "restaurant" : "restaurants"}
         </p>
       </div>
 
       {loadError && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
-          Could not load restaurants: {loadError}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>Could not load restaurants: {loadError}</AlertDescription>
+        </Alert>
       )}
 
       <RestaurantManager restaurants={restaurants} />

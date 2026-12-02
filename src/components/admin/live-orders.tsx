@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BellRing, X } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/browser";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface IncomingOrder {
   id: string;
@@ -93,27 +95,29 @@ export function LiveOrdersBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="mb-4 flex items-center justify-between gap-2 rounded-3xl bg-brand px-4 py-2.5 text-white shadow-sm"
+      className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-brand/20 bg-brand px-4 py-2 text-white shadow-sm"
     >
       <Link
         href={`/admin/orders/${latest.id}`}
         onClick={() => dismiss(latest.id)}
-        className="press flex min-h-11 flex-1 items-center gap-2.5 text-sm font-semibold"
+        className="flex min-h-11 flex-1 items-center gap-2.5 text-sm font-medium"
       >
-        <BellRing className="h-4 w-4 shrink-0" aria-hidden />
+        <BellRing className="size-4 shrink-0" aria-hidden />
         <span>
           New order <code className="font-bold">{latest.reference}</code> · tap to open
           {extraCount > 0 ? ` (+${extraCount} more)` : ""}
         </span>
       </Link>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={dismissAll}
         aria-label="Dismiss new order alert"
-        className="press grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/15"
+        className="size-11 shrink-0 text-white hover:bg-white/15 hover:text-white"
       >
-        <X className="h-4 w-4" aria-hidden />
-      </button>
+        <X className="size-4" aria-hidden />
+      </Button>
     </div>
   );
 }
@@ -124,11 +128,11 @@ export function LiveOrdersBadge() {
   if (incoming.length === 0) return null;
 
   return (
-    <span
+    <Badge
       aria-label={`${incoming.length} new ${incoming.length === 1 ? "order" : "orders"}`}
-      className="pop-in absolute right-2 top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white lg:static lg:ml-auto"
+      className="pop-in absolute right-1.5 top-1.5 min-w-5 bg-brand px-1.5 text-[10px] font-bold text-white lg:static lg:ml-auto"
     >
       {incoming.length > 9 ? "9+" : incoming.length}
-    </span>
+    </Badge>
   );
 }
