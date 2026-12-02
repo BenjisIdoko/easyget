@@ -1,3 +1,4 @@
+import { AlertCircle, Database } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import type { CategoryTone, CategoryVendorMode } from "@/lib/types";
 import {
@@ -5,6 +6,7 @@ import {
   type AdminCategoryView,
   type AdminSubcategoryView,
 } from "@/components/admin/category-manager";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -48,19 +50,25 @@ export default async function CategoriesPage() {
   const missingMigration =
     categoriesRes.error?.code === "42P01" ||
     categoriesRes.error?.code === "PGRST205" ||
-    Boolean(categoriesRes.error?.message && /could not find the table|does not exist/i.test(categoriesRes.error.message));
+    Boolean(
+      categoriesRes.error?.message &&
+        /could not find the table|does not exist/i.test(categoriesRes.error.message)
+    );
 
   if (missingMigration) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-2xl font-semibold">Categories &amp; Subcategories</h1>
-        <div role="alert" className="rounded-3xl bg-food-light p-5 text-sm text-food-dark ring-1 ring-border">
-          <p className="font-semibold">One-time database update required</p>
-          <p className="mt-1">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          Categories &amp; Subcategories
+        </h1>
+        <Alert className="border-food/30 bg-food-light/70 text-food-dark">
+          <Database className="size-4" aria-hidden />
+          <AlertTitle>One-time database update required</AlertTitle>
+          <AlertDescription className="text-food-dark/90">
             Run <code>supabase/migrations/20261201000000_categories_and_subcategories.sql</code> in your
             Supabase SQL Editor to enable creating and editing categories and subcategories.
-          </p>
-        </div>
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -111,17 +119,20 @@ export default async function CategoriesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold">Categories &amp; Subcategories</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          Categories &amp; Subcategories
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {categories.length} {categories.length === 1 ? "category" : "categories"} · {totalSubs}{" "}
           {totalSubs === 1 ? "subcategory" : "subcategories"}
         </p>
       </div>
 
       {loadError && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
-          Could not load categories: {loadError}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>Could not load categories: {loadError}</AlertDescription>
+        </Alert>
       )}
 
       <CategoryManager categories={categories} />

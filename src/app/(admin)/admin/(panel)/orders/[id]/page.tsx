@@ -9,6 +9,8 @@ import type { GroupStatus, OrderStatus } from "@/lib/order-status";
 import { OrderStatusPill, PaymentStatusPill, type PaymentStatus } from "@/components/admin/status-pill";
 import { OrderGroupCard, type AdminOrderGroupView } from "@/components/admin/order-group-card";
 import { OrderControls } from "@/components/admin/order-controls";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -93,57 +95,61 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Link
-          href="/admin/orders"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-brand"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to orders
-        </Link>
+        <Button asChild variant="ghost" size="sm" className="-ml-2 min-h-11 text-muted-foreground">
+          <Link href="/admin/orders">
+            <ArrowLeft className="size-4" aria-hidden /> Back to orders
+          </Link>
+        </Button>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl font-semibold">
-                <code>{order.reference}</code>
-              </h1>
-              <OrderStatusPill status={order.status} />
-              <PaymentStatusPill status={order.payment_status} />
-            </div>
-            <p className="mt-1 text-sm text-muted">Placed {formatLagosDateTime(order.created_at)} (Lagos)</p>
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">
+              <code>{order.reference}</code>
+            </h1>
+            <OrderStatusPill status={order.status} />
+            <PaymentStatusPill status={order.payment_status} />
           </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Placed {formatLagosDateTime(order.created_at)} (Lagos)
+          </p>
         </div>
       </div>
 
       {/* Customer details */}
-      <section className="rounded-3xl bg-surface p-5 ring-1 ring-border">
-        <h2 className="font-display text-base font-semibold">Customer</h2>
-        <div className="mt-3 space-y-2.5 text-sm">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-display text-base">Customer</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
           <p className="font-semibold text-foreground">{order.full_name}</p>
           <div>
-            <a
-              href={normalizeTelHref(order.phone)}
-              className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-light px-4 text-sm font-semibold text-brand-dark hover:bg-brand hover:text-white"
+            <Button
+              asChild
+              variant="secondary"
+              className="min-h-11 gap-2 bg-brand-light font-semibold text-brand-dark hover:bg-brand hover:text-white"
             >
-              <Phone className="h-4 w-4" aria-hidden />
-              {order.phone}
-            </a>
+              <a href={normalizeTelHref(order.phone)}>
+                <Phone className="size-4" aria-hidden />
+                {order.phone}
+              </a>
+            </Button>
           </div>
-          <p className="flex items-start gap-2 text-muted">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
-            <span className="text-foreground">{order.address}</span>
+          <p className="flex items-start gap-2 text-foreground">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span>{order.address}</span>
           </p>
           {order.notes && (
-            <p className="flex items-start gap-2 rounded-2xl bg-background px-3.5 py-2.5 text-sm">
-              <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+            <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm">
+              <StickyNote className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span>
                 <span className="font-semibold">Customer note:</span> {order.notes}
               </span>
             </p>
           )}
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
-      {/* Order controls (overall status, fee, payment, staff notes) */}
+      {/* Order controls */}
       <OrderControls
         orderId={order.id}
         status={order.status}
@@ -153,11 +159,9 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
         staffNotes={order.staff_notes ?? ""}
       />
 
-      {/* One card per restaurant / pharmacy group */}
+      {/* Order parts */}
       <div className="space-y-4">
-        <h2 className="font-display text-lg font-semibold">
-          Order parts ({groups.length})
-        </h2>
+        <h2 className="font-display text-lg font-semibold">Order parts ({groups.length})</h2>
         {groups.map((group) => (
           <OrderGroupCard
             key={group.id}

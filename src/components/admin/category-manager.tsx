@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, ChevronUp, Loader2, Plus, Settings2 } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, ChevronUp, Loader2, Plus, Settings2 } from "lucide-react";
 import type { CategoryTone, CategoryVendorMode } from "@/lib/types";
 import { CATEGORY_TONE_BADGE } from "@/lib/categories";
 import {
@@ -13,6 +13,23 @@ import {
   setSubcategoryActive,
   updateCategory,
 } from "@/app/(admin)/admin/(panel)/categories/actions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 export interface AdminSubcategoryView {
   id: string;
@@ -82,61 +99,65 @@ function SubcategoryRow({ sub }: { sub: AdminSubcategoryView }) {
   }
 
   return (
-    <li className={`rounded-2xl bg-background px-3 py-2.5 ${sub.isActive ? "" : "opacity-70"}`}>
+    <li
+      className={cn(
+        "rounded-lg border border-border bg-muted/40 px-3 py-2.5",
+        !sub.isActive && "opacity-70"
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <form onSubmit={handleRename} className="flex min-w-[180px] flex-1 items-center gap-2">
           <label className="sr-only" htmlFor={`sub-${sub.id}`}>
             Subcategory name
           </label>
-          <input
+          <Input
             id={`sub-${sub.id}`}
             type="text"
             maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="min-h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-sm font-medium outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="h-11 flex-1 bg-card font-medium"
           />
           {(dirty || pendingRename || saved) && (
-            <button
-              type="submit"
-              disabled={pendingRename}
-              className="press inline-flex min-h-11 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
-            >
+            <Button type="submit" size="sm" disabled={pendingRename} className="min-h-11 px-3.5">
               {pendingRename ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
               ) : saved ? (
                 <>
-                  <Check className="h-3.5 w-3.5" aria-hidden /> Saved
+                  <Check className="size-3.5" aria-hidden /> Saved
                 </>
               ) : (
                 "Save"
               )}
-            </button>
+            </Button>
           )}
         </form>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted tabular-nums">
+          <Badge variant="secondary" className="tabular-nums text-muted-foreground">
             {sub.productCount} {sub.productCount === 1 ? "item" : "items"}
-          </span>
-          <button
+          </Badge>
+          <Button
             type="button"
+            size="sm"
+            variant="outline"
             disabled={pendingToggle}
             onClick={handleToggle}
             aria-pressed={sub.isActive}
-            className={`press min-h-11 rounded-full px-3 text-xs font-semibold transition disabled:opacity-60 ${
+            className={cn(
+              "min-h-11 px-3.5 text-xs font-semibold",
               sub.isActive
-                ? "bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15"
-                : "bg-red-50 text-danger hover:bg-red-100"
-            }`}
+                ? "border-pharmacy/25 bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15 hover:text-pharmacy"
+                : "border-destructive/25 bg-red-50 text-destructive hover:bg-red-100 hover:text-destructive"
+            )}
           >
             {sub.isActive ? "Active" : "Hidden"}
-          </button>
+          </Button>
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-danger">
+        <p role="alert" className="mt-2 text-xs font-medium text-destructive">
           {error}
         </p>
       )}
@@ -206,241 +227,262 @@ function CategoryCard({ category }: { category: AdminCategoryView }) {
   }
 
   return (
-    <section
-      className={`rounded-3xl bg-surface p-5 ring-1 ring-border transition ${
-        category.isActive ? "" : "opacity-75"
-      }`}
-    >
-      {/* Category header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl ${CATEGORY_TONE_BADGE[category.tone]}`}
-            aria-hidden
-          >
-            {category.emoji}
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-semibold">{category.name}</h2>
-              <code className="rounded-full bg-background px-2 py-0.5 text-[11px] text-muted ring-1 ring-border">
-                {category.slug}
-              </code>
+    <Card className={cn("transition", !category.isActive && "opacity-75")}>
+      <Collapsible open={showSettings} onOpenChange={setShowSettings}>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div className="flex items-start gap-3">
+            <span
+              className={cn(
+                "grid size-12 shrink-0 place-items-center rounded-xl text-2xl",
+                CATEGORY_TONE_BADGE[category.tone]
+              )}
+              aria-hidden
+            >
+              {category.emoji}
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="font-display text-lg">{category.name}</CardTitle>
+                <Badge variant="outline" className="font-mono text-[11px] text-muted-foreground">
+                  {category.slug}
+                </Badge>
+              </div>
+              <CardDescription className="mt-1 text-xs">
+                {VENDOR_MODE_LABELS[category.vendorMode]}
+                {category.allowsPrescription ? " · Prescription items allowed" : ""}
+              </CardDescription>
             </div>
-            <p className="mt-0.5 text-xs text-muted">
-              {VENDOR_MODE_LABELS[category.vendorMode]}
-              {category.allowsPrescription ? " · Prescription items allowed" : ""}
-            </p>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/admin/products?category=${category.slug}`}
-            className="press inline-flex min-h-11 items-center rounded-full bg-background px-3.5 text-xs font-semibold text-foreground ring-1 ring-border hover:text-brand"
-          >
-            {category.productCount} {category.productCount === 1 ? "product" : "products"}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="outline" className="min-h-11 px-3.5 text-xs font-semibold">
+              <Link href={`/admin/products?category=${category.slug}`}>
+                {category.productCount} {category.productCount === 1 ? "product" : "products"}
+              </Link>
+            </Button>
 
-          <button
-            type="button"
-            onClick={() => setShowSettings((v) => !v)}
-            aria-expanded={showSettings}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background px-3.5 text-xs font-semibold text-ink ring-1 ring-border hover:text-brand"
-          >
-            <Settings2 className="h-3.5 w-3.5" aria-hidden />
-            Settings
-            {showSettings ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-            )}
-          </button>
+            <CollapsibleTrigger asChild>
+              <Button type="button" size="sm" variant="outline" className="min-h-11 gap-1.5 px-3.5 text-xs font-semibold">
+                <Settings2 className="size-3.5" aria-hidden />
+                Settings
+                {showSettings ? (
+                  <ChevronUp className="size-3.5" aria-hidden />
+                ) : (
+                  <ChevronDown className="size-3.5" aria-hidden />
+                )}
+              </Button>
+            </CollapsibleTrigger>
 
-          <button
-            type="button"
-            disabled={pendingToggle}
-            onClick={handleToggleActive}
-            aria-pressed={category.isActive}
-            className={`press min-h-11 rounded-full px-4 text-xs font-semibold transition disabled:opacity-60 ${
-              category.isActive
-                ? "bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15"
-                : "bg-red-50 text-danger hover:bg-red-100"
-            }`}
-          >
-            {pendingToggle ? "Updating…" : category.isActive ? "Active" : "Hidden"}
-          </button>
-        </div>
-      </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pendingToggle}
+              onClick={handleToggleActive}
+              aria-pressed={category.isActive}
+              className={cn(
+                "min-h-11 px-4 text-xs font-semibold",
+                category.isActive
+                  ? "border-pharmacy/25 bg-pharmacy-light text-pharmacy hover:bg-pharmacy/15 hover:text-pharmacy"
+                  : "border-destructive/25 bg-red-50 text-destructive hover:bg-red-100 hover:text-destructive"
+              )}
+            >
+              {pendingToggle ? "Updating…" : category.isActive ? "Active" : "Hidden"}
+            </Button>
+          </div>
+        </CardHeader>
 
-      {!category.isActive && (
-        <p className="mt-2 text-xs text-muted">
-          Hidden from the storefront along with its products.
-        </p>
-      )}
+        <CardContent className="space-y-4">
+          {!category.isActive && (
+            <p className="text-xs text-muted-foreground">
+              Hidden from the storefront along with its products.
+            </p>
+          )}
 
-      {/* Collapsible category settings form */}
-      {showSettings && (
-        <form
-          onSubmit={handleSaveCategory}
-          className="mt-4 space-y-3 rounded-2xl bg-background p-4 ring-1 ring-border"
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-semibold sm:col-span-2">
-              Category name
-              <input
+          {/* Collapsible category settings form */}
+          <CollapsibleContent>
+            <form
+              onSubmit={handleSaveCategory}
+              className="space-y-4 rounded-xl border border-border bg-muted/40 p-4"
+            >
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor={`cat-name-${category.id}`} className="text-xs">
+                    Category name
+                  </Label>
+                  <Input
+                    id={`cat-name-${category.id}`}
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="h-11 bg-card"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`cat-emoji-${category.id}`} className="text-xs">
+                    Emoji
+                  </Label>
+                  <Input
+                    id={`cat-emoji-${category.id}`}
+                    type="text"
+                    maxLength={16}
+                    value={emoji}
+                    onChange={(e) => setEmoji(e.target.value)}
+                    className="h-11 bg-card"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`cat-desc-${category.id}`} className="text-xs">
+                  Short description (shown on category page)
+                </Label>
+                <Input
+                  id={`cat-desc-${category.id}`}
+                  type="text"
+                  maxLength={300}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What shoppers can find in this category…"
+                  className="h-11 bg-card"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`cat-tone-${category.id}`} className="text-xs">
+                    Color theme
+                  </Label>
+                  <Select value={tone} onValueChange={(v) => setTone(v as CategoryTone)}>
+                    <SelectTrigger id={`cat-tone-${category.id}`} className="h-11 w-full bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(TONE_LABELS) as CategoryTone[]).map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {TONE_LABELS[t]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor={`cat-vendor-mode-${category.id}`} className="text-xs">
+                    Restaurant rule
+                  </Label>
+                  <Select
+                    value={vendorMode}
+                    onValueChange={(v) => setVendorMode(v as CategoryVendorMode)}
+                  >
+                    <SelectTrigger id={`cat-vendor-mode-${category.id}`} className="h-11 w-full bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(VENDOR_MODE_LABELS) as CategoryVendorMode[]).map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {VENDOR_MODE_LABELS[m]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2">
+                <Label htmlFor={`cat-rx-${category.id}`} className="cursor-pointer text-xs font-semibold">
+                  Allow prescription items in this category
+                </Label>
+                <Switch
+                  id={`cat-rx-${category.id}`}
+                  checked={allowsPrescription}
+                  onCheckedChange={setAllowsPrescription}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <Button type="submit" disabled={pendingUpdate} className="min-h-11">
+                  {pendingUpdate ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" aria-hidden /> Saving…
+                    </>
+                  ) : catSaved ? (
+                    <>
+                      <Check className="size-4" aria-hidden /> Saved
+                    </>
+                  ) : (
+                    "Save settings"
+                  )}
+                </Button>
+              </div>
+            </form>
+          </CollapsibleContent>
+
+          {catError && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              <AlertDescription>{catError}</AlertDescription>
+            </Alert>
+          )}
+
+          <Separator />
+
+          {/* Subcategories */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Subcategories ({category.subcategories.length})
+            </h3>
+
+            <form onSubmit={handleAddSubcategory} className="flex flex-wrap gap-2">
+              <label className="sr-only" htmlFor={`new-sub-${category.slug}`}>
+                Add subcategory to {category.name}
+              </label>
+              <Input
+                id={`new-sub-${category.slug}`}
                 type="text"
                 required
                 maxLength={80}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="input mt-1"
+                value={newSubName}
+                onChange={(e) => setNewSubName(e.target.value)}
+                placeholder={`Add subcategory to ${category.name}…`}
+                className="h-11 min-w-[200px] flex-1"
               />
-            </label>
-            <label className="block text-xs font-semibold">
-              Emoji
-              <input
-                type="text"
-                maxLength={16}
-                value={emoji}
-                onChange={(e) => setEmoji(e.target.value)}
-                className="input mt-1"
-              />
-            </label>
-          </div>
+              <Button type="submit" disabled={pendingSub} className="min-h-11 px-4">
+                {pendingSub ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> Adding…
+                  </>
+                ) : (
+                  <>
+                    <Plus className="size-4" aria-hidden /> Add subcategory
+                  </>
+                )}
+              </Button>
+            </form>
 
-          <label className="block text-xs font-semibold">
-            Short description (shown on category page)
-            <input
-              type="text"
-              maxLength={300}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What shoppers can find in this category…"
-              className="input mt-1"
-            />
-          </label>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold">
-              Color theme
-              <select
-                value={tone}
-                onChange={(e) => setTone(e.target.value as CategoryTone)}
-                className="input mt-1"
-              >
-                {(Object.keys(TONE_LABELS) as CategoryTone[]).map((t) => (
-                  <option key={t} value={t}>
-                    {TONE_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-xs font-semibold">
-              Restaurant rule
-              <select
-                value={vendorMode}
-                onChange={(e) => setVendorMode(e.target.value as CategoryVendorMode)}
-                className="input mt-1"
-              >
-                {(Object.keys(VENDOR_MODE_LABELS) as CategoryVendorMode[]).map((m) => (
-                  <option key={m} value={m}>
-                    {VENDOR_MODE_LABELS[m]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2">
-            <span className="text-xs font-semibold">Allow prescription items in this category</span>
-            <input
-              type="checkbox"
-              checked={allowsPrescription}
-              onChange={(e) => setAllowsPrescription(e.target.checked)}
-              className="h-5 w-5 accent-pharmacy"
-            />
-          </label>
-
-          <div className="flex items-center justify-end gap-2">
-            <button type="submit" disabled={pendingUpdate} className="pill-btn">
-              {pendingUpdate ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Saving…
-                </>
-              ) : catSaved ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden /> Saved
-                </>
-              ) : (
-                "Save settings"
-              )}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {catError && (
-        <p role="alert" className="mt-3 rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-danger">
-          {catError}
-        </p>
-      )}
-
-      {/* Subcategories */}
-      <div className="mt-5 border-t border-border pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Subcategories ({category.subcategories.length})
-          </h3>
-        </div>
-
-        <form onSubmit={handleAddSubcategory} className="mt-2.5 flex flex-wrap gap-2">
-          <label className="sr-only" htmlFor={`new-sub-${category.slug}`}>
-            Add subcategory to {category.name}
-          </label>
-          <input
-            id={`new-sub-${category.slug}`}
-            type="text"
-            required
-            maxLength={80}
-            value={newSubName}
-            onChange={(e) => setNewSubName(e.target.value)}
-            placeholder={`Add subcategory to ${category.name}…`}
-            className="input min-w-[200px] flex-1"
-          />
-          <button type="submit" disabled={pendingSub} className="pill-btn">
-            {pendingSub ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Adding…
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden /> Add subcategory
-              </>
+            {subError && (
+              <p role="alert" className="text-xs font-medium text-destructive">
+                {subError}
+              </p>
             )}
-          </button>
-        </form>
 
-        {subError && (
-          <p role="alert" className="mt-2 text-xs font-medium text-danger">
-            {subError}
-          </p>
-        )}
-
-        {category.subcategories.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-background px-4 py-4 text-center text-xs text-muted">
-            No subcategories yet. Add one above so products can be grouped under it.
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {category.subcategories.map((sub) => (
-              <SubcategoryRow key={sub.id} sub={sub} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+            {category.subcategories.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border bg-muted/40 px-4 py-5 text-center text-xs text-muted-foreground">
+                No subcategories yet. Add one above so products can be grouped under it.
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {category.subcategories.map((sub) => (
+                  <SubcategoryRow key={sub.id} sub={sub} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </CardContent>
+      </Collapsible>
+    </Card>
   );
 }
 
@@ -483,114 +525,127 @@ export function CategoryManager({ categories }: { categories: AdminCategoryView[
   return (
     <div className="space-y-6">
       {/* Add new category */}
-      <form onSubmit={handleCreate} className="space-y-4 rounded-3xl bg-surface p-5 ring-1 ring-border">
-        <div>
-          <h2 className="font-display text-base font-semibold">Add category</h2>
-          <p className="mt-0.5 text-xs text-muted">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-display text-base">Add category</CardTitle>
+          <CardDescription>
             New categories appear on the storefront home filters and get their own page automatically.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="new-cat-name">Category name</Label>
+                <Input
+                  id="new-cat-name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Drinks, Groceries, Personal Care"
+                  className="h-11"
+                />
+              </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-sm font-medium sm:col-span-2">
-            Category name
-            <input
-              type="text"
-              required
-              maxLength={80}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Drinks, Groceries, Personal Care"
-              className="input mt-1.5"
-            />
-          </label>
+              <div className="space-y-2">
+                <Label htmlFor="new-cat-emoji">Emoji</Label>
+                <Input
+                  id="new-cat-emoji"
+                  type="text"
+                  maxLength={16}
+                  value={emoji}
+                  onChange={(e) => setEmoji(e.target.value)}
+                  className="h-11"
+                />
+              </div>
+            </div>
 
-          <label className="block text-sm font-medium">
-            Emoji
-            <input
-              type="text"
-              maxLength={16}
-              value={emoji}
-              onChange={(e) => setEmoji(e.target.value)}
-              className="input mt-1.5"
-            />
-          </label>
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-cat-desc">Short description (optional)</Label>
+              <Input
+                id="new-cat-desc"
+                type="text"
+                maxLength={300}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Shown at the top of this category's page on the shop"
+                className="h-11"
+              />
+            </div>
 
-        <label className="block text-sm font-medium">
-          Short description (optional)
-          <input
-            type="text"
-            maxLength={300}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Shown at the top of this category's page on the shop"
-            className="input mt-1.5"
-          />
-        </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="new-cat-tone">Color theme</Label>
+                <Select value={tone} onValueChange={(v) => setTone(v as CategoryTone)}>
+                  <SelectTrigger id="new-cat-tone" className="h-11 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(TONE_LABELS) as CategoryTone[]).map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {TONE_LABELS[t]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-medium">
-            Color theme
-            <select
-              value={tone}
-              onChange={(e) => setTone(e.target.value as CategoryTone)}
-              className="input mt-1.5"
-            >
-              {(Object.keys(TONE_LABELS) as CategoryTone[]).map((t) => (
-                <option key={t} value={t}>
-                  {TONE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </label>
+              <div className="space-y-2">
+                <Label htmlFor="new-cat-vendor-mode">Restaurant rule</Label>
+                <Select
+                  value={vendorMode}
+                  onValueChange={(v) => setVendorMode(v as CategoryVendorMode)}
+                >
+                  <SelectTrigger id="new-cat-vendor-mode" className="h-11 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(VENDOR_MODE_LABELS) as CategoryVendorMode[]).map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {VENDOR_MODE_LABELS[m]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-          <label className="block text-sm font-medium">
-            Restaurant rule
-            <select
-              value={vendorMode}
-              onChange={(e) => setVendorMode(e.target.value as CategoryVendorMode)}
-              className="input mt-1.5"
-            >
-              {(Object.keys(VENDOR_MODE_LABELS) as CategoryVendorMode[]).map((m) => (
-                <option key={m} value={m}>
-                  {VENDOR_MODE_LABELS[m]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+            <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-2.5">
+              <Label htmlFor="new-cat-rx" className="cursor-pointer text-sm font-medium">
+                Allow prescription items in this category
+              </Label>
+              <Switch
+                id="new-cat-rx"
+                checked={allowsPrescription}
+                onCheckedChange={setAllowsPrescription}
+              />
+            </div>
 
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-background px-4 py-2.5">
-          <span className="text-sm font-medium">Allow prescription items in this category</span>
-          <input
-            type="checkbox"
-            checked={allowsPrescription}
-            onChange={(e) => setAllowsPrescription(e.target.checked)}
-            className="h-5 w-5 accent-pharmacy"
-          />
-        </label>
-
-        {createError && (
-          <p role="alert" className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-danger">
-            {createError}
-          </p>
-        )}
-
-        <div className="flex justify-end">
-          <button type="submit" disabled={pendingCreate} className="pill-btn">
-            {pendingCreate ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Adding…
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden /> Add category
-              </>
+            {createError && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" aria-hidden />
+                <AlertDescription>{createError}</AlertDescription>
+              </Alert>
             )}
-          </button>
-        </div>
-      </form>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={pendingCreate} size="lg" className="min-h-11">
+                {pendingCreate ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> Adding…
+                  </>
+                ) : (
+                  <>
+                    <Plus className="size-4" aria-hidden /> Add category
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* Existing categories */}
       <div className="space-y-4">

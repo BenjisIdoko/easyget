@@ -8,6 +8,10 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!url || !anonKey) return response;
 
+  // Skip the Supabase network call when the visitor has no Supabase auth cookie yet.
+  const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  if (!hasAuthCookie) return response;
+
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),

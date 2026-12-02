@@ -1,43 +1,56 @@
 "use client";
 
 import { useActionState } from "react";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { signIn, type SignInState } from "../actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, { error: null });
 
   return (
-    <form action={action} className="mt-6 space-y-4">
+    <form action={action} className="space-y-4">
       {state.error && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
-          {state.error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
-      <label className="block text-sm font-medium">
-        Email
-        <input
+      <div className="space-y-2">
+        <Label htmlFor="admin-email">Email</Label>
+        <Input
+          id="admin-email"
           name="email"
           type="email"
           required
           autoComplete="username"
           defaultValue={state.email}
-          className="input mt-1.5"
+          className="h-11"
         />
-      </label>
-      <label className="block text-sm font-medium">
-        Password
-        <input name="password" type="password" required autoComplete="current-password" className="input mt-1.5" />
-      </label>
-      <button type="submit" disabled={pending} className="pill-btn h-12 w-full">
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="admin-password">Password</Label>
+        <Input
+          id="admin-password"
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          className="h-11"
+        />
+      </div>
+      <Button type="submit" disabled={pending} size="lg" className="h-11 w-full">
         {pending ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Signing in…
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Signing in…
           </>
         ) : (
           "Sign in"
         )}
-      </button>
+      </Button>
     </form>
   );
 }

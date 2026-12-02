@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertCircle, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { formatNaira } from "@/lib/format";
 import { formatLagosDateTime } from "@/lib/lagos-time";
@@ -11,6 +11,21 @@ import {
   PaymentStatusPill,
   type PaymentStatus,
 } from "@/components/admin/status-pill";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 // The whole admin reads the staff session, so it renders per request instead of from a static shell.
 export const instant = false;
@@ -126,133 +141,153 @@ export default async function OrdersPage(props: {
     }
   }
 
+  const hasFilters = Boolean(queryText) || statusFilter !== "all" || paymentFilter !== "all" || rxOnly;
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Orders</h1>
-          <p className="mt-1 text-sm text-muted">
-            {orders.length} {orders.length === 1 ? "order" : "orders"} shown · newest first
-          </p>
-        </div>
+      <div>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Orders</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {orders.length} {orders.length === 1 ? "order" : "orders"} shown · newest first
+        </p>
       </div>
 
-      {/* Search + filter controls */}
-      <div className="space-y-3 rounded-3xl bg-surface p-4 ring-1 ring-border">
-        <form action="/admin/orders" method="get" className="flex flex-wrap gap-2">
-          {statusFilter !== "all" && <input type="hidden" name="status" value={statusFilter} />}
-          {paymentFilter !== "all" && <input type="hidden" name="payment" value={paymentFilter} />}
-          {rxOnly && <input type="hidden" name="rx" value="1" />}
-          <label className="relative flex-1 min-w-[200px]">
-            <span className="sr-only">Search by reference, customer name or phone</span>
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <input
-              type="search"
-              name="q"
-              defaultValue={rawQuery}
-              placeholder="Search reference, name or phone…"
-              className="input pl-10"
-            />
-          </label>
-          <button type="submit" className="pill-btn">
-            Search
-          </button>
-          {(queryText || statusFilter !== "all" || paymentFilter !== "all" || rxOnly) && (
-            <Link
-              href="/admin/orders"
-              className="press inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-muted ring-1 ring-border hover:text-brand"
+      {/* Search + filter toolbar */}
+      <Card className="py-4">
+        <CardContent className="space-y-3 px-4">
+          <form action="/admin/orders" method="get" className="flex flex-wrap gap-2">
+            {statusFilter !== "all" && <input type="hidden" name="status" value={statusFilter} />}
+            {paymentFilter !== "all" && <input type="hidden" name="payment" value={paymentFilter} />}
+            {rxOnly && <input type="hidden" name="rx" value="1" />}
+            <div className="relative min-w-[200px] flex-1">
+              <label htmlFor="orders-search" className="sr-only">
+                Search by reference, customer name or phone
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                id="orders-search"
+                type="search"
+                name="q"
+                defaultValue={rawQuery}
+                placeholder="Search reference, name or phone…"
+                className="h-11 pl-9"
+              />
+            </div>
+            <Button type="submit" className="min-h-11 px-5">
+              Search
+            </Button>
+            {hasFilters && (
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/admin/orders">Reset</Link>
+              </Button>
+            )}
+          </form>
+
+          <Separator />
+
+          {/* Status filters */}
+          <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Filter orders by status">
+            {STATUS_TABS.map((tab) => {
+              const active = statusFilter === tab.value;
+              return (
+                <Button
+                  key={tab.value}
+                  asChild
+                  size="sm"
+                  variant={active ? "default" : "outline"}
+                  className="min-h-11 rounded-full px-3.5 text-xs font-semibold"
+                >
+                  <Link href={buildOrdersHref({ status: tab.value, payment: paymentFilter, rx: rxOnly, q: rawQuery })}>
+                    {tab.label}
+                  </Link>
+                </Button>
+              );
+            })}
+          </div>
+
+          {/* Prescription + payment toggles */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              asChild
+              size="sm"
+              variant={rxOnly ? "default" : "outline"}
+              className={cn(
+                "min-h-11 rounded-full px-3.5 text-xs font-semibold",
+                rxOnly && "bg-pharmacy text-white hover:bg-pharmacy/90"
+              )}
             >
-              Reset
-            </Link>
-          )}
-        </form>
-
-        {/* Status pills */}
-        <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Filter orders by status">
-          {STATUS_TABS.map((tab) => {
-            const active = statusFilter === tab.value;
-            return (
-              <Link
-                key={tab.value}
-                href={buildOrdersHref({ status: tab.value, payment: paymentFilter, rx: rxOnly, q: rawQuery })}
-                className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold transition ${
-                  active
-                    ? "bg-ink text-white"
-                    : "bg-background text-muted ring-1 ring-border hover:text-brand"
-                }`}
-              >
-                {tab.label}
+              <Link href={buildOrdersHref({ status: statusFilter, payment: paymentFilter, rx: !rxOnly, q: rawQuery })}>
+                <ShieldAlert className="size-3.5" aria-hidden />
+                Has prescription items
               </Link>
-            );
-          })}
-        </div>
+            </Button>
 
-        {/* Prescription + payment toggles */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Link
-            href={buildOrdersHref({ status: statusFilter, payment: paymentFilter, rx: !rxOnly, q: rawQuery })}
-            className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
-              rxOnly
-                ? "bg-pharmacy text-white"
-                : "bg-background text-foreground ring-1 ring-border hover:ring-pharmacy"
-            }`}
-          >
-            <ShieldAlert className="h-3.5 w-3.5" aria-hidden />
-            Has prescription items
-          </Link>
+            <Button
+              asChild
+              size="sm"
+              variant={paymentFilter === "unpaid" ? "default" : "outline"}
+              className={cn(
+                "min-h-11 rounded-full px-3.5 text-xs font-semibold",
+                paymentFilter === "unpaid" && "bg-food text-white hover:bg-food/90"
+              )}
+            >
+              <Link
+                href={buildOrdersHref({
+                  status: statusFilter,
+                  payment: paymentFilter === "unpaid" ? "all" : "unpaid",
+                  rx: rxOnly,
+                  q: rawQuery,
+                })}
+              >
+                Unpaid only
+              </Link>
+            </Button>
 
-          <Link
-            href={buildOrdersHref({
-              status: statusFilter,
-              payment: paymentFilter === "unpaid" ? "all" : "unpaid",
-              rx: rxOnly,
-              q: rawQuery,
-            })}
-            className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold transition ${
-              paymentFilter === "unpaid"
-                ? "bg-food text-white"
-                : "bg-background text-foreground ring-1 ring-border hover:ring-food"
-            }`}
-          >
-            Unpaid only
-          </Link>
-
-          <Link
-            href={buildOrdersHref({
-              status: statusFilter,
-              payment: paymentFilter === "paid" ? "all" : "paid",
-              rx: rxOnly,
-              q: rawQuery,
-            })}
-            className={`press inline-flex min-h-11 items-center rounded-full px-3.5 text-xs font-semibold transition ${
-              paymentFilter === "paid"
-                ? "bg-pharmacy text-white"
-                : "bg-background text-foreground ring-1 ring-border hover:ring-pharmacy"
-            }`}
-          >
-            Paid only
-          </Link>
-        </div>
-      </div>
+            <Button
+              asChild
+              size="sm"
+              variant={paymentFilter === "paid" ? "default" : "outline"}
+              className={cn(
+                "min-h-11 rounded-full px-3.5 text-xs font-semibold",
+                paymentFilter === "paid" && "bg-pharmacy text-white hover:bg-pharmacy/90"
+              )}
+            >
+              <Link
+                href={buildOrdersHref({
+                  status: statusFilter,
+                  payment: paymentFilter === "paid" ? "all" : "paid",
+                  rx: rxOnly,
+                  q: rawQuery,
+                })}
+              >
+                Paid only
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {loadError && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
-          Could not load orders: {loadError}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>Could not load orders: {loadError}</AlertDescription>
+        </Alert>
       )}
 
       {orders.length === 0 ? (
-        <div className="rounded-3xl bg-surface px-5 py-12 text-center ring-1 ring-border">
-          <p className="font-display text-base font-semibold">No matching orders</p>
-          <p className="mt-1 text-sm text-muted">
-            {queryText || statusFilter !== "all" || paymentFilter !== "all" || rxOnly
-              ? "Try clearing a filter or search term."
-              : "Orders placed on the storefront will show up here."}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="py-12 text-center">
+            <p className="font-display text-base font-semibold">No matching orders</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {hasFilters
+                ? "Try clearing a filter or search term."
+                : "Orders placed on the storefront will show up here."}
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {/* Mobile cards (< md) */}
@@ -268,70 +303,74 @@ export default async function OrdersPage(props: {
 
               return (
                 <li key={order.id}>
-                  <Link
-                    href={`/admin/orders/${order.id}`}
-                    className="press block rounded-3xl bg-surface p-4 ring-1 ring-border transition hover:ring-brand/50"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <code className="text-sm font-semibold text-foreground">{order.reference}</code>
-                      <span className="font-display text-base font-semibold tabular-nums">
-                        {formatNaira(order.total_naira)}
-                      </span>
-                    </div>
+                  <Link href={`/admin/orders/${order.id}`} className="block">
+                    <Card className="py-4 transition hover:border-brand/40">
+                      <CardContent className="space-y-2.5 px-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <code className="text-sm font-semibold text-foreground">{order.reference}</code>
+                          <span className="font-display text-base font-semibold tabular-nums">
+                            {formatNaira(order.total_naira)}
+                          </span>
+                        </div>
 
-                    <p className="mt-1 text-sm font-medium text-foreground">{order.full_name}</p>
-                    <p className="text-xs text-muted">
-                      {order.phone} · {formatLagosDateTime(order.created_at)}
-                    </p>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{order.full_name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {order.phone} · {formatLagosDateTime(order.created_at)}
+                          </p>
+                        </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      <OrderStatusPill status={order.status} />
-                      <PaymentStatusPill status={order.payment_status} />
-                      {rxItems.length > 0 && (
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            uncheckedRx > 0
-                              ? "bg-red-50 text-danger"
-                              : "bg-pharmacy-light text-pharmacy"
-                          }`}
-                        >
-                          {uncheckedRx > 0 ? (
-                            <>
-                              <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Rx unchecked ({uncheckedRx})
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Rx checked
-                            </>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <OrderStatusPill status={order.status} />
+                          <PaymentStatusPill status={order.payment_status} />
+                          {rxItems.length > 0 && (
+                            <Badge
+                              variant="outline"
+                              className={
+                                uncheckedRx > 0
+                                  ? "border-destructive/20 bg-red-50 text-destructive"
+                                  : "border-pharmacy/20 bg-pharmacy-light text-pharmacy"
+                              }
+                            >
+                              {uncheckedRx > 0 ? (
+                                <>
+                                  <ShieldAlert className="size-3" aria-hidden /> Rx unchecked ({uncheckedRx})
+                                </>
+                              ) : (
+                                <>
+                                  <ShieldCheck className="size-3" aria-hidden /> Rx checked
+                                </>
+                              )}
+                            </Badge>
                           )}
-                        </span>
-                      )}
-                    </div>
+                        </div>
 
-                    {groups.length > 0 && (
-                      <p className="mt-2.5 truncate text-xs text-muted">
-                        {groups.map((g) => g.label).join(" · ")}
-                      </p>
-                    )}
+                        {groups.length > 0 && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {groups.map((g) => g.label).join(" · ")}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
                   </Link>
                 </li>
               );
             })}
           </ul>
 
-          {/* Desktop table (>= md) */}
-          <div className="hidden overflow-hidden rounded-3xl bg-surface ring-1 ring-border md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border bg-background/70 text-xs font-semibold uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Parts</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+          {/* Desktop shadcn Table (>= md) */}
+          <Card className="hidden overflow-hidden py-0 md:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="pl-4">Order</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Parts</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-4 text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {orders.map((order) => {
                   const groups = order.order_groups ?? [];
                   const items = order.order_items ?? [];
@@ -342,53 +381,55 @@ export default async function OrdersPage(props: {
                   ).length;
 
                   return (
-                    <tr key={order.id} className="transition hover:bg-background/60">
-                      <td className="px-4 py-3 align-top">
+                    <TableRow key={order.id}>
+                      <TableCell className="pl-4 align-top">
                         <Link
                           href={`/admin/orders/${order.id}`}
                           className="inline-flex min-h-11 flex-col justify-center font-semibold text-brand-dark hover:text-brand"
                         >
                           <code>{order.reference}</code>
-                          <span className="text-xs font-normal text-muted">
+                          <span className="text-xs font-normal text-muted-foreground">
                             {formatLagosDateTime(order.created_at)}
                           </span>
                         </Link>
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      </TableCell>
+                      <TableCell className="align-top">
                         <p className="font-medium text-foreground">{order.full_name}</p>
-                        <p className="text-xs text-muted">{order.phone}</p>
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                        <p className="text-xs text-muted-foreground">{order.phone}</p>
+                      </TableCell>
+                      <TableCell className="align-top">
                         <p className="max-w-xs truncate text-xs text-foreground">
                           {groups.map((g) => g.label).join(", ") || "—"}
                         </p>
                         {rxItems.length > 0 && (
-                          <span
-                            className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "mt-1 text-[11px]",
                               uncheckedRx > 0
-                                ? "bg-red-50 text-danger"
-                                : "bg-pharmacy-light text-pharmacy"
-                            }`}
+                                ? "border-destructive/20 bg-red-50 text-destructive"
+                                : "border-pharmacy/20 bg-pharmacy-light text-pharmacy"
+                            )}
                           >
                             {uncheckedRx > 0 ? `Rx unchecked (${uncheckedRx})` : "Rx checked"}
-                          </span>
+                          </Badge>
                         )}
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      </TableCell>
+                      <TableCell className="align-top">
                         <div className="flex flex-wrap gap-1.5">
                           <OrderStatusPill status={order.status} />
                           <PaymentStatusPill status={order.payment_status} />
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-right align-top font-semibold tabular-nums">
+                      </TableCell>
+                      <TableCell className="pr-4 text-right align-top font-semibold tabular-nums">
                         {formatNaira(order.total_naira)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </Card>
         </>
       )}
     </div>
