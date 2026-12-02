@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, Package, Store, Tags } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Package, Settings, Store, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,11 @@ const items = [
   { href: "/admin/products", label: "Products", shortLabel: "Items", icon: Package },
   { href: "/admin/categories", label: "Categories", shortLabel: "Cats", icon: Tags },
   { href: "/admin/restaurants", label: "Restaurants", shortLabel: "Vendors", icon: Store },
+] as const;
+
+const desktopItems = [
+  ...items,
+  { href: "/admin/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ] as const;
 
 /** Bottom tab bar on phones (compact labels for 375px), shadcn sidebar links on desktop. */
@@ -49,7 +54,7 @@ export function AdminNav({ orderBadge }: { orderBadge?: React.ReactNode }) {
 
       {/* Desktop sidebar menu */}
       <nav aria-label="Admin" className="hidden flex-col gap-1 p-3 lg:flex">
-        {items.map(({ href, label, icon: Icon }) => {
+        {desktopItems.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (
             <Button

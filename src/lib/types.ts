@@ -46,6 +46,24 @@ export interface Vendor {
   name: string;
 }
 
+export interface StoreSettings {
+  storeName: string;
+  deliveryArea: string;
+  deliveryFeeNaira: number;
+  supportPhone: string;
+  supportWhatsapp: string;
+  businessHours: string;
+}
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  defaultAddress: string;
+  deliveryNotes: string;
+}
+
 export interface CartLine {
   productId: string;
   quantity: number;

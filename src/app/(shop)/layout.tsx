@@ -8,12 +8,17 @@ import { BottomNav } from "@/components/bottom-nav";
 
 /** The storefront: catalogue, cart, toasts and the shop's navigation. The admin has its own layout. */
 export default async function ShopLayout({ children }: LayoutProps<"/">) {
-  const { products, vendors, categories } = await getCatalog();
+  const { products, vendors, categories, storeSettings } = await getCatalog();
   // Client cards/cart never render full descriptions (product/[slug] reads getCatalog() on the server).
   const clientProducts = products.map((p) => (p.description ? { ...p, description: "" } : p));
 
   return (
-    <CatalogProvider products={clientProducts} vendors={vendors} categories={categories}>
+    <CatalogProvider
+      products={clientProducts}
+      vendors={vendors}
+      categories={categories}
+      storeSettings={storeSettings}
+    >
       <CartProvider>
         <ToastProvider>
           <Navbar />

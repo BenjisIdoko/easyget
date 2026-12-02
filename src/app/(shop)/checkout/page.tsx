@@ -3,23 +3,28 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Banknote, Loader2 } from "lucide-react";
+import { Banknote, Loader2, User } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useCatalog } from "@/context/catalog-context";
-import { DEFAULT_DELIVERY_AREA, FLAT_DELIVERY_FEE_NAIRA } from "@/lib/delivery";
+import { createBrowserClient } from "@/lib/supabase/browser";
 import { formatNaira } from "@/lib/format";
 
 export default function CheckoutPage() {
   const { lines, subtotalNaira } = useCart();
   const router = useRouter();
-  const { getProduct } = useCatalog();
+  const { getProduct, storeSettings } = useCatalog();
+  const deliveryFee = storeSettings.deliveryFeeNaira;
+  const deliveryArea = storeSettings.deliveryArea;
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [error]);
+
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
@@ -28,6 +33,47 @@ export default function CheckoutPage() {
   });
   // Honeypot: hidden from people, filled by bots; the server refuses orders that fill it.
   const [website, setWebsite] = useState("");
+
+  // Optional convenience: if the customer is signed in, pre-fill empty fields from their saved profile.
+  useEffect(() => {
+    let active = true;
+    async function loadProfile() {
+      let supabase: ReturnType<typeof createBrowserClient>;
+      try {
+        supabase = createBrowserClient();
+      } catch {
+        return;
+      }
+      const { data } = await supabase.auth.getUser();
+      const user = data.user;
+      if (!active || !user) return;
+
+      setSignedInEmail(user.email ?? null);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, phone, default_address, delivery_notes")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+      const savedName = profile?.full_name || (typeof meta.full_name === "string" ? meta.full_name : "");
+      const savedPhone = profile?.phone || (typeof meta.phone === "string" ? meta.phone : "");
+      const savedAddress = profile?.default_address ?? "";
+      const savedNotes = profile?.delivery_notes ?? "";
+
+      setForm((prev) => ({
+        fullName: prev.fullName || savedName,
+        phone: prev.phone || savedPhone,
+        address: prev.address || savedAddress,
+        notes: prev.notes || savedNotes,
+      }));
+    }
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const items = lines
     .map((line) => ({ line, product: getProduct(line.productId) }))
@@ -74,7 +120,26 @@ export default function CheckoutPage() {
   return (
     <section className="container-page grid gap-8 py-8 lg:grid-cols-3 lg:gap-10 lg:py-12">
       <form onSubmit={handleSubmit} className="space-y-5 lg:col-span-2">
-        <h1 className="font-display text-2xl font-semibold">Checkout</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display text-2xl font-semibold">Checkout</h1>
+          {signedInEmail ? (
+            <Link
+              href="/account"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-light px-3.5 text-xs font-semibold text-brand-dark hover:bg-brand hover:text-white"
+            >
+              <User className="h-3.5 w-3.5" aria-hidden />
+              {signedInEmail}
+            </Link>
+          ) : (
+            <Link
+              href="/account/login?next=/checkout"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
+            >
+              <User className="h-3.5 w-3.5" aria-hidden />
+              Sign in to pre-fill &amp; track orders
+            </Link>
+          )}
+        </div>
 
         {error && (
           <p ref={errorRef} role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
@@ -156,7 +221,7 @@ export default function CheckoutPage() {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Placing order…
             </>
           ) : (
-            `Place order · ${formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}`
+            `Place order · ${formatNaira(subtotalNaira + deliveryFee)}`
           )}
         </button>
       </form>
@@ -181,16 +246,16 @@ export default function CheckoutPage() {
             <span className="font-medium">{formatNaira(subtotalNaira)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted">Delivery ({DEFAULT_DELIVERY_AREA})</span>
-            <span className="font-medium">{formatNaira(FLAT_DELIVERY_FEE_NAIRA)}</span>
+            <span className="text-muted">Delivery ({deliveryArea})</span>
+            <span className="font-medium">{formatNaira(deliveryFee)}</span>
           </div>
           <div className="flex justify-between pt-2 text-base font-semibold">
             <span>Total</span>
-            <span>{formatNaira(subtotalNaira + FLAT_DELIVERY_FEE_NAIRA)}</span>
+            <span>{formatNaira(subtotalNaira + deliveryFee)}</span>
           </div>
         </div>
         <p className="mt-3 text-xs text-muted">
-          Flat {formatNaira(FLAT_DELIVERY_FEE_NAIRA)} delivery within {DEFAULT_DELIVERY_AREA}, paid on delivery with your order.
+          Flat {formatNaira(deliveryFee)} delivery within {deliveryArea}, paid on delivery with your order.
         </p>
       </div>
     </section>

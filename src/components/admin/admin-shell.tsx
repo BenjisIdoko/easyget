@@ -1,4 +1,5 @@
-import { LogOut, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Settings, ShieldCheck } from "lucide-react";
 import { signOut } from "@/app/(admin)/admin/actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -41,13 +42,18 @@ export function AdminShell({
               </div>
             </div>
 
-            {/* Compact mobile sign-out */}
-            <div className="flex items-center gap-2 lg:hidden">
+            {/* Compact mobile settings + sign-out */}
+            <div className="flex items-center gap-1.5 lg:hidden">
               {isPharmacist && (
                 <Badge className="bg-pharmacy-light text-pharmacy">
                   <ShieldCheck className="size-3" aria-hidden /> Rx
                 </Badge>
               )}
+              <Button asChild variant="outline" size="icon" className="size-11" aria-label="Settings">
+                <Link href="/admin/settings">
+                  <Settings className="size-4" aria-hidden />
+                </Link>
+              </Button>
               <form action={signOut}>
                 <Button type="submit" variant="outline" size="sm" className="min-h-11 gap-1.5 px-3">
                   <LogOut className="size-4" aria-hidden />
