@@ -204,10 +204,9 @@ export async function setStaffNotes(id: string, text: string): Promise<ActionRes
   if (trimmed.length > 1000) return { ok: false, error: "Staff notes can be up to 1,000 characters." };
 
   const supabase = await createSessionClient();
-  const { error } = await supabase
-    .from("orders")
-    .update({ staff_notes: trimmed || null })
-    .eq("id", id);
+  const { error } = trimmed
+    ? await supabase.from("order_staff_notes").upsert({ order_id: id, notes: trimmed })
+    : await supabase.from("order_staff_notes").delete().eq("order_id", id);
   if (error) return { ok: false, error: friendlyDbError(error, "Could not save staff notes.") };
 
   revalidateOrder(id);
