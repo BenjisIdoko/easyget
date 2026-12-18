@@ -22,7 +22,6 @@ interface OrderDetailRow {
   phone: string;
   address: string;
   notes: string | null;
-  staff_notes: string | null;
   status: OrderStatus;
   payment_status: PaymentStatus;
   delivery_fee_naira: number;
@@ -59,13 +58,16 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
   const [session, supabase] = await Promise.all([getAdminSession(), createSessionClient()]);
   if (session.status !== "admin") notFound();
 
-  const { data, error } = await supabase
+  const [{ data, error }, { data: notesRow }] = await Promise.all([
+    supabase
     .from("orders")
     .select(
-      "id, reference, full_name, phone, address, notes, staff_notes, status, payment_status, delivery_fee_naira, total_naira, created_at, order_groups(id, vendor_id, label, subtotal_naira, status, created_at, order_items(id, name, quantity, unit_price_naira, requires_prescription, prescription_checked, checked_by, checked_at))"
+      "id, reference, full_name, phone, address, notes, status, payment_status, delivery_fee_naira, total_naira, created_at, order_groups(id, vendor_id, label, subtotal_naira, status, created_at, order_items(id, name, quantity, unit_price_naira, requires_prescription, prescription_checked, checked_by, checked_at))"
     )
     .eq("id", id)
-    .maybeSingle();
+    .maybeSingle(),
+    supabase.from("order_staff_notes").select("notes").eq("order_id", id).maybeSingle(),
+  ]);
 
   if (error || !data) notFound();
 
@@ -156,7 +158,7 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
         deliveryFeeNaira={order.delivery_fee_naira}
         totalNaira={order.total_naira}
         paymentStatus={order.payment_status}
-        staffNotes={order.staff_notes ?? ""}
+        staffNotes={notesRow?.notes ?? ""}
       />
 
       {/* Order parts */}
