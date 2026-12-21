@@ -8,6 +8,7 @@ import {
   validateProfileInput,
   type ProfileInput,
 } from "@/lib/profile-validation";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export type AuthFormState = {
   error: string | null;
@@ -18,14 +19,6 @@ export type AuthFormState = {
 };
 
 export type AccountActionResult = { ok: true; message?: string } | { ok: false; error: string };
-
-function safeRedirectPath(raw: FormDataEntryValue | null): string {
-  const s = typeof raw === "string" ? raw.trim() : "";
-  if (s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/admin")) {
-    return s;
-  }
-  return "/account";
-}
 
 export async function signInCustomer(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = String(formData.get("email") ?? "").trim();
