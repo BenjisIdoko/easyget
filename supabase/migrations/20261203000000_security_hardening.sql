@@ -62,18 +62,21 @@ create policy "Admins update own row, owner updates any" on admin_users
   using (user_id = (select auth.uid()) or (select private.is_owner()))
   with check (user_id = (select auth.uid()) or (select private.is_owner()));
 
--- Whoever edits, identity and roles only change through an owner.
+-- Whoever edits in the app, identity and roles only change through an owner.
+-- Changes from the SQL editor or server have no signed-in user and are not blocked.
 create or replace function private.guard_admin_user_update()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.user_id is distinct from old.user_id or new.is_owner is distinct from old.is_owner then
-    raise exception 'Staff identity and owner status cannot be changed here.' using errcode = '42501';
-  end if;
-  if new.is_pharmacist is distinct from old.is_pharmacist and not private.is_owner() then
-    raise exception 'Only the owner can change who is a pharmacist.' using errcode = '42501';
+  if (select auth.uid()) is not null then
+    if new.user_id is distinct from old.user_id or new.is_owner is distinct from old.is_owner then
+      raise exception 'Staff identity and owner status cannot be changed here.' using errcode = '42501';
+    end if;
+    if new.is_pharmacist is distinct from old.is_pharmacist and not private.is_owner() then
+      raise exception 'Only the owner can change who is a pharmacist.' using errcode = '42501';
+    end if;
   end if;
   return new;
 end;
