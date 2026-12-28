@@ -84,12 +84,12 @@ export function CategoryBrowser({ category }: { category: string }) {
       )}
 
       {visible.length === 0 ? (
-        <p className="mt-10 rounded-3xl bg-surface p-8 text-center text-sm text-muted ring-1 ring-border">
+        <p className="mt-6 rounded-3xl bg-surface p-8 text-center text-sm text-muted ring-1 ring-border">
           Nothing here yet — check back soon.
         </p>
       ) : (
         <>
-          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {shown.map((p, i) => (
               <ProductCard key={`${active}-${vendor}-${p.id}`} product={p} index={i % PAGE_SIZE} />
             ))}

@@ -12,13 +12,14 @@ import {
 import { HomeBrowser } from "@/components/home-browser";
 import { ConsultCard } from "@/components/consult-card";
 import { getCatalog } from "@/lib/catalog";
+import { DEFAULT_STORE_SETTINGS } from "@/lib/delivery";
+import { formatNaira } from "@/lib/format";
 import { CATEGORY_TONE_BADGE, categoryHref, DEFAULT_CATEGORIES } from "@/lib/categories";
 
 const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "2348000000000";
 
 // Placeholder promo copy — edit freely.
 const promo = {
-  title: "Free delivery on your first order",
   body: "Meals and medicine at your door in under 45 minutes.",
   cta: "Order now",
   href: "/food-market",
@@ -32,12 +33,12 @@ const services = [
 ] as const;
 
 export default async function Home() {
-  const { categories = DEFAULT_CATEGORIES } = await getCatalog();
+  const { categories = DEFAULT_CATEGORIES, storeSettings = DEFAULT_STORE_SETTINGS } = await getCatalog();
   const extraCategories = categories.filter((c) => c.slug !== "pharmacy" && c.slug !== "food");
 
   return (
     <>
-      <section className="container-page pt-6 sm:pt-10">
+      <section className="container-page pt-6 lg:pt-10">
         <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
           Hungry or unwell? <span aria-hidden>👋</span>
         </h1>
@@ -49,7 +50,9 @@ export default async function Home() {
           <HomeBrowser>
             <div className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-dark p-6 text-white">
               <div className="max-w-[16rem] sm:max-w-md">
-                <p className="font-display text-2xl font-semibold leading-tight">{promo.title}</p>
+                <p className="font-display text-2xl font-semibold leading-tight">
+                  Flat {formatNaira(storeSettings.deliveryFeeNaira)} delivery in {storeSettings.deliveryArea}
+                </p>
                 <p className="mt-2 text-sm text-white/85">{promo.body}</p>
                 <Link href={promo.href} className="pill-btn mt-4 !bg-white !text-ink hover:!bg-brand-light">
                   {promo.cta} <ArrowRight className="h-4 w-4" />
@@ -63,7 +66,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="container-page pt-12">
+      <section className="container-page pt-10 lg:pt-12">
         <h2 className="font-display text-xl font-semibold">Everything EasyGet</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {services.map(({ href, title, note, icon: Icon, tone }) => (
@@ -101,7 +104,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="consultations" className="container-page pt-12">
+      <section id="consultations" className="container-page pt-10 lg:pt-12">
         <h2 className="font-display text-xl font-semibold">Quick consultations</h2>
         <p className="mt-1 max-w-xl text-sm text-muted">
           Not sure what you need yet? Our team — including a pharmacist on 24/7

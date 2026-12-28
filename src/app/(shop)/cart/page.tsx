@@ -54,7 +54,7 @@ export default function CartPage() {
   }
 
   return (
-    <section className="container-page grid gap-8 py-6 lg:grid-cols-3 lg:gap-10 lg:py-12">
+    <section className="container-page grid gap-8 pb-10 pt-6 lg:grid-cols-3 lg:gap-10 lg:pb-12 lg:pt-10">
       <div className="lg:col-span-2">
         <h1 className="font-display text-2xl font-semibold">My cart</h1>
 

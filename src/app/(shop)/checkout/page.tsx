@@ -118,7 +118,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <section className="container-page grid gap-8 py-8 lg:grid-cols-3 lg:gap-10 lg:py-12">
+    <section className="container-page grid gap-8 pb-10 pt-6 lg:grid-cols-3 lg:gap-10 lg:pb-12 lg:pt-10">
       <form onSubmit={handleSubmit} className="space-y-5 lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-display text-2xl font-semibold">Checkout</h1>
