@@ -25,7 +25,9 @@ export default async function CustomerSignupPage(props: {
     <section className="container-page mx-auto max-w-md py-10 sm:py-16">
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-2xl">Create account</CardTitle>
+          <CardTitle className="font-display text-2xl">
+            <h1>Create account</h1>
+          </CardTitle>
           <CardDescription>
             Faster checkout with saved delivery details and order history.
           </CardDescription>

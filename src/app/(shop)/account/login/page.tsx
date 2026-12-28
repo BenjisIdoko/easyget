@@ -25,7 +25,9 @@ export default async function CustomerLoginPage(props: {
     <section className="container-page mx-auto max-w-md py-10 sm:py-16">
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-2xl">Sign in</CardTitle>
+          <CardTitle className="font-display text-2xl">
+            <h1>Sign in</h1>
+          </CardTitle>
           <CardDescription>
             Save your delivery details and track all your EasyGet orders in one place.
           </CardDescription>
