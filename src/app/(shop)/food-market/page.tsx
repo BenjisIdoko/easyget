@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function FoodMarketPage() {
   return (
-    <section className="container-page py-6 md:py-12">
+    <section className="container-page pt-6 pb-10 lg:pt-10 lg:pb-12">
       <div className="rounded-3xl bg-gradient-to-br from-food-light to-surface p-6 ring-1 ring-border/60 md:p-8">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-food-dark">
           Fresh &amp; Fast Kitchen

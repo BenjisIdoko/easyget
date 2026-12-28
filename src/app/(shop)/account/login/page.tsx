@@ -22,7 +22,7 @@ export default async function CustomerLoginPage(props: {
   }
 
   return (
-    <section className="container-page mx-auto max-w-md py-10 sm:py-16">
+    <section className="container-page mx-auto max-w-md pt-6 pb-10 lg:pt-10 lg:pb-12">
       <Card>
         <CardHeader>
           <CardTitle className="font-display text-2xl">

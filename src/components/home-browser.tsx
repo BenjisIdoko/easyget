@@ -54,11 +54,11 @@ export function HomeBrowser({
 
       {children}
 
-      <div className="mt-6 flex items-center justify-between">
+      <div className="mt-10 flex items-center justify-between lg:mt-12">
         <h2 className="font-display text-xl font-semibold">Popular near you</h2>
       </div>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {pills.map((p) => (
           <button
             key={p.value}

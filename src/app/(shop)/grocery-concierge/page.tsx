@@ -73,7 +73,7 @@ export default function GroceryConciergePage() {
   }
 
   return (
-    <section className="container-page grid gap-8 py-8 lg:grid-cols-3 lg:gap-10 lg:py-12">
+    <section className="container-page grid gap-8 pb-10 pt-6 lg:grid-cols-3 lg:gap-10 lg:pb-12 lg:pt-10">
       <form onSubmit={handleSubmit} className="space-y-5 lg:col-span-2">
         <div>
           <span className="inline-flex items-center rounded-full bg-brand-light px-3 py-1 text-xs font-semibold text-brand-dark">

@@ -36,7 +36,7 @@ export default async function CustomCategoryPage(props: {
   if (!category) notFound();
 
   return (
-    <section className="container-page py-6 md:py-12">
+    <section className="container-page pt-6 pb-10 lg:pt-10 lg:pb-12">
       <div
         className={`rounded-3xl bg-gradient-to-br ${CATEGORY_TONE_GRADIENT[category.tone]} p-6 ring-1 ring-border/60 md:p-8`}
       >

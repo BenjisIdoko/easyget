@@ -66,7 +66,7 @@ export default async function AccountPage() {
   }));
 
   return (
-    <section className="container-page mx-auto max-w-3xl py-8 sm:py-12">
+    <section className="container-page mx-auto max-w-3xl pt-6 pb-10 lg:pt-10 lg:pb-12">
       <AccountDashboard profile={session.profile} orders={orders} />
     </section>
   );
