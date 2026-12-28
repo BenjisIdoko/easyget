@@ -230,11 +230,11 @@ export default function CheckoutPage() {
         <h2 className="font-display text-lg font-semibold">Order summary</h2>
         <ul className="mt-4 space-y-3 text-sm">
           {items.map(({ line, product }) => (
-            <li key={line.productId} className="flex justify-between">
+            <li key={line.productId} className="flex justify-between gap-4">
               <span className="text-muted">
                 {product!.name} × {line.quantity}
               </span>
-              <span className="font-medium">
+              <span className="shrink-0 font-medium">
                 {formatNaira(product!.priceNaira * line.quantity)}
               </span>
             </li>
