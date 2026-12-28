@@ -21,7 +21,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-surface/80 backdrop-blur-md lg:border-b lg:border-border/80">
       <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold text-brand-dark">
+        <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-lg font-semibold text-brand-dark">
           <span className="grid h-9 w-9 place-items-center rounded-2xl bg-brand text-sm text-white">
             EG
           </span>
@@ -35,7 +35,7 @@ export function Navbar() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-full px-3.5 py-2 press ${
+                className={`inline-flex min-h-11 items-center rounded-full px-3.5 press ${
                   active ? "bg-brand-light text-brand-dark" : "text-foreground/80 hover:text-brand"
                 }`}
               >

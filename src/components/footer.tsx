@@ -22,37 +22,37 @@ export function Footer() {
 
         <div>
           <h3 className="text-sm font-semibold text-foreground">Shop</h3>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/pharmacy" className="hover:text-brand">Pharmacy</Link></li>
-            <li><Link href="/food-market" className="hover:text-brand">Food Market</Link></li>
-            <li><Link href="/grocery-concierge" className="hover:text-brand">Grocery Concierge</Link></li>
-            <li><Link href="/catering" className="hover:text-brand">Catering &amp; Events</Link></li>
-            <li><Link href="/cart" className="hover:text-brand">Cart</Link></li>
+          <ul className="mt-1 text-sm text-muted">
+            <li><Link href="/pharmacy" className="inline-flex min-h-8 items-center hover:text-brand">Pharmacy</Link></li>
+            <li><Link href="/food-market" className="inline-flex min-h-8 items-center hover:text-brand">Food Market</Link></li>
+            <li><Link href="/grocery-concierge" className="inline-flex min-h-8 items-center hover:text-brand">Grocery Concierge</Link></li>
+            <li><Link href="/catering" className="inline-flex min-h-8 items-center hover:text-brand">Catering &amp; Events</Link></li>
+            <li><Link href="/cart" className="inline-flex min-h-8 items-center hover:text-brand">Cart</Link></li>
           </ul>
         </div>
 
         <div>
           <h3 className="text-sm font-semibold text-foreground">Support</h3>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
+          <ul className="mt-1 text-sm text-muted">
             <li>
               <a
                 href={`https://wa.me/${whatsapp}`}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-brand"
+                className="inline-flex min-h-8 items-center hover:text-brand"
               >
                 WhatsApp Business
               </a>
             </li>
-            <li>24/7 pharmacist on standby</li>
+            <li className="flex min-h-8 items-center">24/7 pharmacist on standby</li>
           </ul>
         </div>
 
         <div>
           <h3 className="text-sm font-semibold text-foreground">Legal</h3>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li>Privacy Policy</li>
-            <li>Terms of Service</li>
+          <ul className="mt-1 text-sm text-muted">
+            <li className="flex min-h-8 items-center">Privacy Policy</li>
+            <li className="flex min-h-8 items-center">Terms of Service</li>
           </ul>
         </div>
       </div>
